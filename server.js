@@ -348,7 +348,6 @@ app.get('/', (req, res) => {
         <div class="logo">Student<span style="color:var(--text)">Opinions</span></div>
         <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
       </div>
-      <a class="btn btn-outline btn-sm" href="/admin?key=${ADMIN_KEY}">Admin Panel</a>
     </header>
     <p class="tagline">Share your thoughts with the school community.</p>
 
