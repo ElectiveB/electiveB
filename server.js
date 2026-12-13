@@ -55,8 +55,13 @@ function recordPost(ip) {
   rateLimitMap.set(ip, { lastPost: Date.now() });
 }
 
-// ---------- Vote tracking ----------
-const voteMap = new Map();
+// ---------- Vote tracking (IP -> Set of postIds voted up/down) ----------
+const voteMap = new Map(); // postId -> Map(ip, 'up'|'down')
+
+function getVoteMapForPost(postId) {
+  if (!voteMap.has(postId)) voteMap.set(postId, new Map());
+  return voteMap.get(postId);
+}
 
 // ---------- Shared CSS ----------
 const css = `
@@ -217,11 +222,52 @@ textarea { resize: vertical; min-height: 100px; }
 .post-tags { margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
 .post-meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; flex-wrap: wrap; }
+
+/* ---------- Improved Voting ---------- */
 .vote-group { display: flex; align-items: center; gap: 6px; }
-.vote-btn { background: none; border: 1px solid var(--border); color: var(--muted); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
-.vote-btn:hover { background: #f1f5f9; }
-[data-theme="dark"] .vote-btn:hover { background: #334155; }
-.vote-count { font-weight: 700; min-width: 20px; text-align: center; }
+.vote-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.vote-btn:hover { background: #f1f5f9; color: var(--text); }
+[data-theme="dark"] .vote-btn:hover { background: #334155; color: var(--text); }
+
+/* Active states */
+.vote-btn.up-active {
+  background: #dcfce7;
+  color: var(--success);
+  border-color: var(--success);
+}
+.vote-btn.up-active:hover { background: #bbf7d0; }
+[data-theme="dark"] .vote-btn.up-active { background: #14532d; color: #4ade80; border-color: #4ade80; }
+[data-theme="dark"] .vote-btn.up-active:hover { background: #166534; }
+
+.vote-btn.down-active {
+  background: #fee2e2;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.vote-btn.down-active:hover { background: #fecaca; }
+[data-theme="dark"] .vote-btn.down-active { background: #7f1d1d; color: #f87171; border-color: #f87171; }
+[data-theme="dark"] .vote-btn.down-active:hover { background: #991b1b; }
+
+.vote-count {
+  font-weight: 700;
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
 
 .admin-actions { display: flex; gap: 6px; margin-left: auto; }
 .admin-actions .btn-sm { padding: 4px 10px; }
@@ -316,10 +362,10 @@ function renderPostCard(s, isAdmin = false) {
     : '';
 
   const votesHtml = `
-    <div class="vote-group" style="margin-right:12px;">
-      <button class="vote-btn" onclick="votePost(${s.id}, 'up')">&#9650;</button>
-      <span class="vote-count">${s.votes || 0}</span>
-      <button class="vote-btn" onclick="votePost(${s.id}, 'down')">&#9660;</button>
+    <div class="vote-group" id="vote-group-${s.id}">
+      <button class="vote-btn" id="up-${s.id}" onclick="votePost(${s.id}, 'up')">&#9650;</button>
+      <span class="vote-count" id="vote-count-${s.id}">${s.votes || 0}</span>
+      <button class="vote-btn" id="down-${s.id}" onclick="votePost(${s.id}, 'down')">&#9660;</button>
     </div>
   `;
 
@@ -447,9 +493,62 @@ app.get('/', (req, res) => {
     });
     if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
-    function votePost(id, type) {
-      fetch('/vote/' + id + '/' + type, { method: 'POST' }).then(() => location.reload());
+    // ---------- Improved Voting System ----------
+    function getUserVote(postId) {
+      return localStorage.getItem('vote-' + postId) || null;
     }
+    function setUserVote(postId, type) {
+      if (type === null) {
+        localStorage.removeItem('vote-' + postId);
+      } else {
+        localStorage.setItem('vote-' + postId, type);
+      }
+    }
+    function updateVoteUI(postId, newCount, userVote) {
+      const countEl = document.getElementById('vote-count-' + postId);
+      const upBtn = document.getElementById('up-' + postId);
+      const downBtn = document.getElementById('down-' + postId);
+      if (countEl) countEl.textContent = newCount;
+      [upBtn, downBtn].forEach(btn => {
+        if (!btn) return;
+        btn.classList.remove('up-active', 'down-active');
+      });
+      if (userVote === 'up' && upBtn) upBtn.classList.add('up-active');
+      if (userVote === 'down' && downBtn) downBtn.classList.add('down-active');
+    }
+    async function votePost(postId, type) {
+      const currentVote = getUserVote(postId);
+      // Optimistic toggle logic
+      let nextVote = null;
+      if (currentVote === null) {
+        nextVote = type;
+      } else if (currentVote === type) {
+        nextVote = null; // undo
+      } else {
+        nextVote = type; // switch from up to down or vice versa
+      }
+      setUserVote(postId, nextVote);
+
+      try {
+        const res = await fetch('/vote/' + postId + '/' + type, { method: 'POST' });
+        if (!res.ok) {
+          // Revert on server error
+          setUserVote(postId, currentVote);
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        updateVoteUI(postId, data.votes ?? 0, nextVote);
+      } catch (e) {
+        setUserVote(postId, currentVote);
+      }
+    }
+
+    // Initialize vote UI from localStorage on page load
+    document.querySelectorAll('[id^="vote-count-"]').forEach(el => {
+      const postId = el.id.replace('vote-count-', '');
+      const saved = getUserVote(postId);
+      updateVoteUI(postId, el.textContent, saved);
+    });
 
     function applyFilters() {
       const cat = document.getElementById('categoryFilter').value;
@@ -568,25 +667,36 @@ app.post('/submit', (req, res) => {
   `);
 });
 
-// ---------- Vote ----------
+// ---------- Vote (improved: toggle/switch support) ----------
 app.post('/vote/:id/:type', (req, res) => {
   const id = parseInt(req.params.id);
-  const type = req.params.type;
+  const type = req.params.type; // 'up' or 'down'
   const ip = getClientIp(req);
   const subs = readSubmissions();
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
 
-  if (!voteMap.has(id)) voteMap.set(id, new Set());
-  const votedIps = voteMap.get(id);
+  const postVotes = getVoteMapForPost(id);
+  const current = postVotes.get(ip) || null;
+  let delta = 0;
 
-  if (votedIps.has(ip)) {
-    return res.redirect('/');
+  if (current === null) {
+    // New vote
+    postVotes.set(ip, type);
+    delta = type === 'up' ? 1 : -1;
+  } else if (current === type) {
+    // Same vote again -> undo
+    postVotes.delete(ip);
+    delta = type === 'up' ? -1 : 1;
+  } else {
+    // Switch from up to down or down to up
+    postVotes.set(ip, type);
+    delta = type === 'up' ? 2 : -2;
   }
-  votedIps.add(ip);
-  sub.votes = (sub.votes || 0) + (type === 'up' ? 1 : -1);
+
+  sub.votes = (sub.votes || 0) + delta;
   writeSubmissions(subs);
-  res.redirect('/');
+  res.json({ votes: sub.votes, userVote: postVotes.get(ip) || null });
 });
 
 // ---------- Student Reply ----------
