@@ -5,7 +5,6 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-<<<<<<< HEAD
 const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
@@ -44,11 +43,7 @@ function sanitizeTags(input) {
     .slice(0, 5);
 }
 
-<<<<<<< HEAD
 // ---------- Rate limit ----------
-=======
-// ---------- Rate limit (1 post per 60 seconds per IP) ----------
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 const rateLimitMap = new Map();
 function isRateLimited(ip) {
   const now = Date.now();
@@ -99,10 +94,7 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 .logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: var(--primary); }
 .logo span { color: var(--text); }
 .tagline { color: var(--muted); font-size: 15px; }
-<<<<<<< HEAD
 .nav-links { display: flex; gap: 10px; }
-=======
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 .btn {
   display: inline-flex;
   align-items: center;
@@ -166,11 +158,7 @@ select, input[type="text"] {
   color: var(--text);
 }
 
-<<<<<<< HEAD
 /* ---------- Submission Form (dedicated page) ---------- */
-=======
-/* ---------- Submission Form ---------- */
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 form.card {
   background: var(--card);
   padding: 24px;
@@ -232,11 +220,7 @@ textarea { resize: vertical; min-height: 100px; }
 .post-text { font-size: 15px; color: var(--text); margin-bottom: 12px; white-space: pre-wrap; line-height: 1.6; }
 .post-tags { margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
-<<<<<<< HEAD
 .post-meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; flex-wrap: wrap; }
-=======
-.post-meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 .vote-group { display: flex; align-items: center; gap: 6px; }
 .vote-btn { background: none; border: 1px solid var(--border); color: var(--muted); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
 .vote-btn:hover { background: #f1f5f9; }
@@ -324,128 +308,7 @@ td.replies { max-width: 200px; white-space: pre-wrap; }
 .toast.error { background: var(--danger); }
 `;
 
-<<<<<<< HEAD
 // ---------- Render Post Card ----------
-=======
-// ---------- Student Page ----------
-app.get('/', (req, res) => {
-  let subs = readSubmissions().filter(s => !s.deleted);
-  const category = req.query.category || '';
-  const tag = req.query.tag || '';
-  const q = (req.query.q || '').toLowerCase();
-
-  if (category) subs = subs.filter(s => s.category === category && s.approved === true);
-  else subs = subs.filter(s => s.approved === true);
-
-  if (tag) subs = subs.filter(s => (s.tags || []).includes(tag));
-  if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
-
-  subs.sort((a, b) => (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time));
-
-  const allCategories = [...new Set(readSubmissions().map(s => s.category).filter(Boolean))];
-  const allTags = [...new Set(readSubmissions().flatMap(s => s.tags || []))];
-
-  const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-  const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
-
-  const postsHtml = subs.length
-    ? subs.map(s => renderPostCard(s, false)).join('')
-    : '<div class="empty-state">No opinions yet. Be the first to share!</div>';
-
-  res.send(`
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Opinions</title>
-  <style>${css}</style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Student<span style="color:var(--text)">Opinions</span></div>
-        <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
-      </div>
-    </header>
-    <p class="tagline">Share your thoughts with the school community.</p>
-
-    <div class="filters">
-      <div class="filter-group">
-        <label>Category</label>
-        <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
-      </div>
-      <div class="filter-group">
-        <label>Tag</label>
-        <select id="tagFilter"><option value="">All</option>${tagOptions}</select>
-      </div>
-      <div class="filter-group" style="flex:1;">
-        <label>Search</label>
-        <input type="text" id="searchFilter" placeholder="Search opinions...">
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
-    </div>
-
-    <form class="card" id="submitForm" action="/submit" method="POST">
-      <div>
-        <label>Your name (optional)</label>
-        <input type="text" name="name" placeholder="e.g. Alex" maxlength="50">
-      </div>
-      <div class="anonymous-row">
-        <input type="checkbox" name="anonymous" id="anonymousToggle">
-        <label for="anonymousToggle" style="margin:0; cursor:pointer;">Post anonymously (hide my name)</label>
-      </div>
-      <div>
-        <label>Category</label>
-        <select name="category" required>
-          <option value="General">General</option>
-          <option value="School Facilities">School Facilities</option>
-          <option value="Teachers">Teachers</option>
-          <option value="Cafeteria">Cafeteria</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <div style="grid-column: 1 / -1;">
-        <label>What's on your mind?</label>
-        <textarea name="opinion" rows="4" required placeholder="Share your opinion..."></textarea>
-      </div>
-      <div style="grid-column: 1 / -1;">
-        <label>Tags (comma-separated, e.g. urgent, suggestion)</label>
-        <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
-      </div>
-      <button class="btn btn-primary" type="submit">Post</button>
-    </form>
-
-    <h2 class="section-title">Community Opinions</h2>
-    <div class="posts-list" id="postsList">${postsHtml}</div>
-  </div>
-
-  <script>
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-      localStorage.setItem('theme', dark ? 'light' : 'dark');
-    });
-    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-
-    function applyFilters() {
-      const cat = document.getElementById('categoryFilter').value;
-      const tag = document.getElementById('tagFilter').value;
-      const q = document.getElementById('searchFilter').value;
-      const url = new URL(window.location);
-      if (cat) url.searchParams.set('category', cat); else url.searchParams.delete('category');
-      if (tag) url.searchParams.set('tag', tag); else url.searchParams.delete('tag');
-      if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
-      window.location.href = url.toString();
-    }
-  </script>
-</body>
-</html>
-  `);
-});
-
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 function renderPostCard(s, isAdmin = false) {
   const displayName = s.anonymous ? 'Anonymous' : (s.name || 'Anonymous');
   const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
@@ -484,7 +347,6 @@ function renderPostCard(s, isAdmin = false) {
         </form>
       </div>
     `
-<<<<<<< HEAD
     : `
       <div class="replies">
         ${repliesHtml}
@@ -498,9 +360,6 @@ function renderPostCard(s, isAdmin = false) {
         </form>
       </div>
     `;
-=======
-    : '';
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 
   return `
   <div class="post ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
@@ -516,22 +375,14 @@ function renderPostCard(s, isAdmin = false) {
     ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     <div class="post-meta">
       ${votesHtml}
-<<<<<<< HEAD
       <span>Replies: ${(s.replies || []).filter(r => !r.deleted).length}</span>
       ${adminHtml}
     </div>
-=======
-      <span>Replies: ${(s.replies || []).length}</span>
-      ${adminHtml}
-    </div>
-    ${repliesHtml}
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
     ${replyFormHtml}
   </div>
   `;
 }
 
-<<<<<<< HEAD
 // ---------- PAGE 1: View Comments (Homepage, view-only) ----------
 app.get('/', (req, res) => {
   let subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
@@ -693,9 +544,6 @@ app.get('/submit', (req, res) => {
 });
 
 // ---------- Submit (POST) ----------
-=======
-// ---------- Submit ----------
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 app.post('/submit', (req, res) => {
   const ip = getClientIp(req);
   if (isRateLimited(ip)) {
@@ -705,11 +553,7 @@ app.post('/submit', (req, res) => {
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <h2>&#9200; Slow down</h2><p style="color:var(--muted);">You can post once every 60 seconds. Please wait and try again.</p>
-<<<<<<< HEAD
 <a href="/submit" class="btn btn-primary">Back</a></div></div></body></html>
-=======
-<a href="/" class="btn btn-primary">Back</a></div></div></body></html>
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
     `);
   }
 
@@ -739,11 +583,7 @@ app.post('/submit', (req, res) => {
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:24px;margin-bottom:12px;">&#10004;</div>
 <h2>Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your opinion is pending approval.</p>
-<<<<<<< HEAD
 <a href="/" class="btn btn-primary" style="margin-top:16px;">View Comments</a></div></div></body></html>
-=======
-<a href="/" class="btn btn-primary" style="margin-top:16px;">Submit another</a></div></div></body></html>
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
   `);
 });
 
@@ -760,16 +600,11 @@ app.post('/vote/:id/:type', (req, res) => {
   const votedIps = voteMap.get(id);
 
   if (votedIps.has(ip)) {
-<<<<<<< HEAD
     return res.redirect('/');
-=======
-    return res.redirect('/?voted=1');
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
   }
   votedIps.add(ip);
   sub.votes = (sub.votes || 0) + (type === 'up' ? 1 : -1);
   writeSubmissions(subs);
-<<<<<<< HEAD
   res.redirect('/');
 });
 
@@ -795,9 +630,6 @@ app.post('/posts/:id/reply', (req, res) => {
   });
   writeSubmissions(subs);
   res.redirect('/');
-=======
-  res.redirect('/?voted=1');
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 });
 
 // ---------- Toggle Approve/Hide ----------
@@ -822,11 +654,7 @@ app.post('/delete/:id', (req, res) => {
   res.redirect(`/admin?key=${ADMIN_KEY}`);
 });
 
-<<<<<<< HEAD
 // ---------- Admin Reply ----------
-=======
-// ---------- Reply ----------
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 app.post('/reply/:id', (req, res) => {
   if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
@@ -863,11 +691,7 @@ app.post('/edit/:id', (req, res) => {
   res.redirect(`/admin?key=${ADMIN_KEY}`);
 });
 
-<<<<<<< HEAD
 // ---------- Admin Panel ----------
-=======
-// ---------- Admin ----------
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
@@ -883,11 +707,7 @@ app.get('/admin', (req, res) => {
         <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
         <button type="submit">Enter</button>
       </form>
-<<<<<<< HEAD
       <div style="margin-top:18px;"><a class="back-link" href="/">Back to view comments</a></div>
-=======
-      <div style="margin-top:18px;"><a class="back-link" href="/">Back to student page</a></div>
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
     </div>
   </div>
 </body></html>
@@ -949,11 +769,7 @@ app.get('/admin', (req, res) => {
         <div class="logo">Admin<span style="color:var(--text)">Panel</span></div>
         <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
       </div>
-<<<<<<< HEAD
       <a class="btn btn-outline btn-sm" href="/">View Comments</a>
-=======
-      <a class="btn btn-outline btn-sm" href="/">View student page</a>
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
     </header>
 
     <div class="meta-row">
@@ -1072,12 +888,7 @@ app.get('/admin', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Host running at http://localhost:${PORT}`);
-<<<<<<< HEAD
   console.log(`View Comments:  http://localhost:${PORT}/`);
   console.log(`Add Comment:    http://localhost:${PORT}/submit`);
   console.log(`Admin panel:    http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
-=======
-  console.log(`Students:      http://localhost:${PORT}`);
-  console.log(`Admin panel:   http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
->>>>>>> d877412273aa6c3015a43e0835b7abb5a7e66200
 });
