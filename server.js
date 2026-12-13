@@ -189,8 +189,6 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 textarea { resize: vertical; min-height: 100px; }
-.anonymous-row { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
-.anonymous-row input { width: auto; }
 .rate-limit-msg { color: var(--danger); font-size: 13px; text-align: center; margin-bottom: 16px; }
 
 /* ---------- Posts ---------- */
@@ -208,8 +206,6 @@ textarea { resize: vertical; min-height: 100px; }
 .post.approved { border-left: 4px solid var(--success); }
 .post.hidden { opacity: 0.6; border-left: 4px solid var(--danger); }
 .post-header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-.post-name { font-weight: 700; color: var(--primary); font-size: 14px; }
-.post-anonymous { font-weight: 700; color: var(--muted); font-size: 14px; }
 .post-category { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
 [data-theme="dark"] .post-category { background: #334155; color: #94a3b8; }
 .post-category.urgent { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
@@ -310,7 +306,6 @@ td.replies { max-width: 200px; white-space: pre-wrap; }
 
 // ---------- Render Post Card ----------
 function renderPostCard(s, isAdmin = false) {
-  const displayName = s.anonymous ? 'Anonymous' : (s.name || 'Anonymous');
   const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
   const adminHtml = isAdmin
@@ -331,7 +326,7 @@ function renderPostCard(s, isAdmin = false) {
   const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `
     <div class="reply">
       <div class="reply-header">
-        <span>${r.anonymous ? 'Anonymous' : escapeHtml(r.name || 'Anonymous')}</span>
+        <span>Anonymous</span>
         <span>${escapeHtml(r.time)}</span>
       </div>
       <div class="reply-text">${escapeHtml(r.opinion)}</div>
@@ -351,10 +346,6 @@ function renderPostCard(s, isAdmin = false) {
       <div class="replies">
         ${repliesHtml}
         <form action="/posts/${s.id}/reply" method="POST" style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" name="name" placeholder="Your name (optional)" style="padding:8px; border:1px solid var(--border); border-radius:6px; min-width:140px;">
-          <label style="margin:0 0 0 6px; cursor:pointer; font-size:12px; display:flex;align-items:center;gap:4px;">
-            <input type="checkbox" name="anonymous" style="margin:0;"> Anonymous
-          </label>
           <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:8px; border:1px solid var(--border); border-radius:6px; min-width:140px;">
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
@@ -365,7 +356,7 @@ function renderPostCard(s, isAdmin = false) {
   <div class="post ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
     <div class="post-header">
       <div style="display:flex;align-items:center;gap:8px;">
-        ${s.anonymous ? `<span class="post-anonymous">&#128102; Anonymous</span>` : `<span class="post-name">${escapeHtml(displayName)}</span>`}
+        <span class="post-anonymous">&#128102; Anonymous</span>
         <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
         ${statusBadge}
       </div>
@@ -392,7 +383,7 @@ app.get('/', (req, res) => {
 
   if (category) subs = subs.filter(s => s.category === category);
   if (tag) subs = subs.filter(s => (s.tags || []).includes(tag));
-  if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q));
 
   subs.sort((a, b) => (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time));
 
@@ -476,7 +467,7 @@ app.get('/', (req, res) => {
   `);
 });
 
-// ---------- PAGE 2: Add Comment (dedicated submission page, NO admin link) ----------
+// ---------- PAGE 2: Add Comment (dedicated submission page, NO admin link, anonymous only) ----------
 app.get('/submit', (req, res) => {
   res.send(`
 <!DOCTYPE html>
@@ -496,17 +487,9 @@ app.get('/submit', (req, res) => {
       </div>
       <a href="/" class="btn btn-outline btn-sm">&#8592; View Comments</a>
     </header>
-    <p class="tagline">Share your opinion below.</p>
+    <p class="tagline">Share your opinion anonymously below.</p>
 
     <form class="card" id="submitForm" action="/submit" method="POST">
-      <div>
-        <label>Your name (optional)</label>
-        <input type="text" name="name" placeholder="e.g. Alex" maxlength="50">
-      </div>
-      <div class="anonymous-row">
-        <input type="checkbox" name="anonymous" id="anonymousToggle">
-        <label for="anonymousToggle" style="margin:0; cursor:pointer;">Post anonymously (hide my name)</label>
-      </div>
       <div>
         <label>Category</label>
         <select name="category" required>
@@ -560,8 +543,7 @@ app.post('/submit', (req, res) => {
   const tags = sanitizeTags(req.body.tags || '');
   const newSub = {
     id: nextId(subs),
-    name: (req.body.name || '').trim(),
-    anonymous: req.body.anonymous === 'on',
+    anonymous: true,
     opinion: (req.body.opinion || '').trim(),
     category: req.body.category || 'General',
     tags: tags,
@@ -581,7 +563,7 @@ app.post('/submit', (req, res) => {
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:24px;margin-bottom:12px;">&#10004;</div>
-<h2>Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your opinion is pending approval.</p>
+<h2>Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your anonymous opinion is pending approval.</p>
 <a href="/" class="btn btn-primary" style="margin-top:16px;">View Comments</a></div></div></body></html>
   `);
 });
@@ -614,14 +596,12 @@ app.post('/posts/:id/reply', (req, res) => {
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
   const replyText = (req.body.reply || '').trim();
-  const name = (req.body.name || '').trim();
-  const anonymous = req.body.anonymous === 'on';
   if (!replyText) return res.redirect('/');
   if (!sub.replies) sub.replies = [];
   sub.replies.push({
     id: Date.now(),
-    name: name,
-    anonymous: anonymous,
+    name: 'Anonymous',
+    anonymous: true,
     opinion: replyText,
     time: new Date().toLocaleString(),
     approved: true,
@@ -724,7 +704,7 @@ app.get('/admin', (req, res) => {
   const category = req.query.category || '';
   const q = (req.query.q || '').toLowerCase();
   if (category) list = list.filter(s => s.category === category);
-  if (q) list = list.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  if (q) list = list.filter(s => s.opinion.toLowerCase().includes(q));
   list.sort((a, b) => new Date(b.time) - new Date(a.time));
 
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
@@ -735,12 +715,12 @@ app.get('/admin', (req, res) => {
     const statusBadge = isApproved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
     const delBadge = s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '';
     const votes = s.votes || 0;
-    const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `<div style="font-size:12px;color:var(--muted);margin-top:4px;"><strong>${r.anonymous ? 'Anonymous' : escapeHtml(r.name)}:</strong> ${escapeHtml(r.opinion)}</div>`).join('');
+    const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `<div style="font-size:12px;color:var(--muted);margin-top:4px;"><strong>Anonymous:</strong> ${escapeHtml(r.opinion)}</div>`).join('');
 
     return `
     <tr id="post-data-${s.id}" data-opinion="${escapeHtml(s.opinion).replace(/"/g, '&quot;')}" data-category="${escapeHtml(s.category || 'General')}">
       <td>#${s.id}</td>
-      <td>${s.anonymous ? '<strong style="color:var(--muted)">Anonymous</strong>' : `<strong>${escapeHtml(s.name || 'Anonymous')}</strong>`}</td>
+      <td><strong style="color:var(--muted)">Anonymous</strong></td>
       <td class="opinion">${escapeHtml(s.opinion)}</td>
       <td class="replies">${repliesHtml || '<em style="color:var(--muted)">No replies</em>'}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
