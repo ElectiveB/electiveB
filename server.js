@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -32,9 +32,6 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
-function getClientIp(req) {
-  return req.ip || req.connection?.remoteAddress || 'unknown';
-}
 function sanitizeTags(input) {
   return input
     .split(/[,;，]+/)
@@ -43,23 +40,11 @@ function sanitizeTags(input) {
     .slice(0, 5);
 }
 
-// ---------- Rate limit ----------
-const rateLimitMap = new Map();
-function isRateLimited(ip) {
-  const now = Date.now();
-  const record = rateLimitMap.get(ip);
-  if (!record) return false;
-  return now - record.lastPost < 60 * 1000;
-}
-function recordPost(ip) {
-  rateLimitMap.set(ip, { lastPost: Date.now() });
-}
-
-// ---------- Vote tracking (IP -> Set of postIds voted up/down) ----------
-const voteMap = new Map(); // postId -> Map(ip, 'up'|'down')
+// ---------- Vote tracking (memory only, no IP storage) ----------
+const voteMap = new Map(); // postId -> { up: count, down: count }
 
 function getVoteMapForPost(postId) {
-  if (!voteMap.has(postId)) voteMap.set(postId, new Map());
+  if (!voteMap.has(postId)) voteMap.set(postId, { up: 0, down: 0 });
   return voteMap.get(postId);
 }
 
@@ -77,6 +62,7 @@ const css = `
   --success: #16a34a;
   --danger: #dc2626;
   --warning: #ca8a04;
+  --pin: #f59e0b;
   --radius: 12px;
   --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.04);
 }
@@ -126,6 +112,8 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
 .btn-ghost:hover { background: #f1f5f9; }
 [data-theme="dark"] .btn-ghost:hover { background: #334155; }
+.btn-warning { background: var(--pin); color: #fff; }
+.btn-warning:hover { background: #d97706; }
 
 .theme-toggle {
   background: var(--card);
@@ -163,7 +151,7 @@ select, input[type="text"] {
   color: var(--text);
 }
 
-/* ---------- Submission Form (dedicated page) ---------- */
+/* ---------- Submission Form ---------- */
 form.card {
   background: var(--card);
   padding: 24px;
@@ -194,7 +182,6 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 textarea { resize: vertical; min-height: 100px; }
-.rate-limit-msg { color: var(--danger); font-size: 13px; text-align: center; margin-bottom: 16px; }
 
 /* ---------- Posts ---------- */
 .section-title { font-size: 19px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
@@ -207,6 +194,8 @@ textarea { resize: vertical; min-height: 100px; }
   box-shadow: var(--shadow);
   position: relative;
 }
+.post.pinned { border-left: 4px solid var(--pin); background: #fffbeb; }
+[data-theme="dark"] .post.pinned { background: #451a03; }
 .post.pending { border-left: 4px solid var(--warning); }
 .post.approved { border-left: 4px solid var(--success); }
 .post.hidden { opacity: 0.6; border-left: 4px solid var(--danger); }
@@ -218,6 +207,16 @@ textarea { resize: vertical; min-height: 100px; }
 .post-category.facilities { background: #dcfce7; color: #166534; border-color: #86efac; }
 .post-category.cafeteria { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
 .post-time { font-size: 12px; color: var(--muted); margin-left: auto; }
+.pin-badge {
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--pin);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-left: 8px;
+  letter-spacing: 0.05em;
+}
 .post-text { font-size: 15px; color: var(--text); margin-bottom: 12px; white-space: pre-wrap; line-height: 1.6; }
 .post-tags { margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
@@ -241,37 +240,20 @@ textarea { resize: vertical; min-height: 100px; }
 }
 .vote-btn:hover { background: #f1f5f9; color: var(--text); }
 [data-theme="dark"] .vote-btn:hover { background: #334155; color: var(--text); }
-
-/* Active states */
-.vote-btn.up-active {
-  background: #dcfce7;
-  color: var(--success);
-  border-color: var(--success);
-}
+.vote-btn.up-active { background: #dcfce7; color: var(--success); border-color: var(--success); }
 .vote-btn.up-active:hover { background: #bbf7d0; }
 [data-theme="dark"] .vote-btn.up-active { background: #14532d; color: #4ade80; border-color: #4ade80; }
 [data-theme="dark"] .vote-btn.up-active:hover { background: #166534; }
-
-.vote-btn.down-active {
-  background: #fee2e2;
-  color: var(--danger);
-  border-color: var(--danger);
-}
+.vote-btn.down-active { background: #fee2e2; color: var(--danger); border-color: var(--danger); }
 .vote-btn.down-active:hover { background: #fecaca; }
 [data-theme="dark"] .vote-btn.down-active { background: #7f1d1d; color: #f87171; border-color: #f87171; }
 [data-theme="dark"] .vote-btn.down-active:hover { background: #991b1b; }
-
-.vote-count {
-  font-weight: 700;
-  min-width: 24px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.2s;
-}
+.vote-count { font-weight: 700; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .admin-actions { display: flex; gap: 6px; margin-left: auto; }
 .admin-actions .btn-sm { padding: 4px 10px; }
 
+/* ---------- Replies (Nested) ---------- */
 .replies { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .reply {
   background: #f8fafc;
@@ -280,8 +262,13 @@ textarea { resize: vertical; min-height: 100px; }
   padding: 12px 14px;
   margin-top: 10px;
   font-size: 14px;
+  position: relative;
 }
 [data-theme="dark"] .reply { background: #334155; border-color: #475569; }
+.reply.nested {
+  margin-left: 20px;
+  border-left: 3px solid var(--border);
+}
 .reply-header { font-size: 12px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
 .reply-text { color: var(--text); white-space: pre-wrap; }
 .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
@@ -296,7 +283,7 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: #f8fafc; }
 [data-theme="dark"] tbody tr:hover { background: #334155; }
 td.opinion { max-width: 320px; white-space: pre-wrap; }
-td.replies { max-width: 200px; white-space: pre-wrap; }
+td.replies { max-width: 240px; white-space: pre-wrap; }
 .badge {
   display: inline-flex;
   align-items: center;
@@ -311,6 +298,7 @@ td.replies { max-width: 200px; white-space: pre-wrap; }
 .badge-pending { background: #fef3c7; color: #92400e; }
 .badge-hidden { background: #fee2e2; color: #991b1b; }
 .badge-deleted { background: #e2e8f0; color: #64748b; text-decoration: line-through; }
+.badge-pinned { background: var(--pin); color: #fff; }
 
 .meta-row {
   display: flex;
@@ -341,7 +329,7 @@ td.replies { max-width: 200px; white-space: pre-wrap; }
 .modal h3 { margin-bottom: 16px; font-size: 18px; color: var(--text); }
 .modal .form-group { margin-bottom: 14px; }
 .modal label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-.modal textarea { width: 100%; min-height: 100px; }
+.modal textarea, .modal input[type="text"] { width: 100%; min-height: 100px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
 .close-modal { position: absolute; top: 12px; right: 16px; font-size: 24px; color: var(--muted); cursor: pointer; text-decoration: none; }
 
@@ -350,14 +338,32 @@ td.replies { max-width: 200px; white-space: pre-wrap; }
 .toast.error { background: var(--danger); }
 `;
 
+// ---------- Render Nested Reply ----------
+function renderReply(r, depth = 0) {
+  const nestedClass = depth > 0 ? 'nested' : '';
+  return `
+  <div class="reply ${nestedClass}" style="--depth: ${depth};">
+    <div class="reply-header">
+      <span>Anonymous</span>
+      <span>${escapeHtml(r.time)}</span>
+    </div>
+    <div class="reply-text">${escapeHtml(r.opinion)}</div>
+    ${(r.replies || []).filter(child => !child.deleted).map(child => renderReply(child, depth + 1)).join('')}
+  </div>
+  `;
+}
+
 // ---------- Render Post Card ----------
 function renderPostCard(s, isAdmin = false) {
   const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
+  const pinBadge = s.pinned ? '<span class="pin-badge">PINNED</span>' : '';
   const adminHtml = isAdmin
     ? `<div class="admin-actions">
          <button class="btn btn-sm btn-success" onclick="togglePost(${s.id})">${s.approved === true ? 'Hide' : 'Approve'}</button>
          <button class="btn btn-sm btn-danger" onclick="deletePost(${s.id})">Delete</button>
+         <button class="btn btn-sm ${s.pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(${s.id})">${s.pinned ? 'Unpin' : 'Pin'}</button>
+         <button class="btn btn-sm btn-ghost" onclick="openEditModal(${s.id})">Edit</button>
        </div>`
     : '';
 
@@ -369,15 +375,7 @@ function renderPostCard(s, isAdmin = false) {
     </div>
   `;
 
-  const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `
-    <div class="reply">
-      <div class="reply-header">
-        <span>Anonymous</span>
-        <span>${escapeHtml(r.time)}</span>
-      </div>
-      <div class="reply-text">${escapeHtml(r.opinion)}</div>
-    </div>
-  `).join('');
+  const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => renderReply(r)).join('');
 
   const replyFormHtml = isAdmin
     ? `
@@ -399,11 +397,12 @@ function renderPostCard(s, isAdmin = false) {
     `;
 
   return `
-  <div class="post ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
+  <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
     <div class="post-header">
       <div style="display:flex;align-items:center;gap:8px;">
         <span class="post-anonymous">&#128102; Anonymous</span>
         <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
+        ${pinBadge}
         ${statusBadge}
       </div>
       <span class="post-time">${escapeHtml(s.time)}</span>
@@ -420,6 +419,11 @@ function renderPostCard(s, isAdmin = false) {
   `;
 }
 
+// ---------- Helpers ----------
+function sortByVotesThenTime(a, b) {
+  return (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time);
+}
+
 // ---------- PAGE 1: View Comments (Homepage, view-only, NO admin link) ----------
 app.get('/', (req, res) => {
   let subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
@@ -431,7 +435,10 @@ app.get('/', (req, res) => {
   if (tag) subs = subs.filter(s => (s.tags || []).includes(tag));
   if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q));
 
-  subs.sort((a, b) => (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time));
+  // Separate pinned from unpinned
+  const pinned = subs.filter(s => s.pinned === true);
+  const unpinned = subs.filter(s => s.pinned !== true).sort(sortByVotesThenTime);
+  subs = [...pinned, ...unpinned];
 
   const allCategories = [...new Set(readSubmissions().map(s => s.category).filter(Boolean))];
   const allTags = [...new Set(readSubmissions().flatMap(s => s.tags || []))];
@@ -493,57 +500,39 @@ app.get('/', (req, res) => {
     });
     if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
-    // ---------- Improved Voting System ----------
+    // ---------- Voting ----------
     function getUserVote(postId) {
       return localStorage.getItem('vote-' + postId) || null;
     }
     function setUserVote(postId, type) {
-      if (type === null) {
-        localStorage.removeItem('vote-' + postId);
-      } else {
-        localStorage.setItem('vote-' + postId, type);
-      }
+      if (type === null) localStorage.removeItem('vote-' + postId);
+      else localStorage.setItem('vote-' + postId, type);
     }
     function updateVoteUI(postId, newCount, userVote) {
       const countEl = document.getElementById('vote-count-' + postId);
       const upBtn = document.getElementById('up-' + postId);
       const downBtn = document.getElementById('down-' + postId);
       if (countEl) countEl.textContent = newCount;
-      [upBtn, downBtn].forEach(btn => {
-        if (!btn) return;
-        btn.classList.remove('up-active', 'down-active');
-      });
+      [upBtn, downBtn].forEach(btn => { if (!btn) return; btn.classList.remove('up-active', 'down-active'); });
       if (userVote === 'up' && upBtn) upBtn.classList.add('up-active');
       if (userVote === 'down' && downBtn) downBtn.classList.add('down-active');
     }
     async function votePost(postId, type) {
       const currentVote = getUserVote(postId);
-      // Optimistic toggle logic
       let nextVote = null;
-      if (currentVote === null) {
-        nextVote = type;
-      } else if (currentVote === type) {
-        nextVote = null; // undo
-      } else {
-        nextVote = type; // switch from up to down or vice versa
-      }
+      if (currentVote === null) nextVote = type;
+      else if (currentVote === type) nextVote = null;
+      else nextVote = type;
       setUserVote(postId, nextVote);
 
       try {
         const res = await fetch('/vote/' + postId + '/' + type, { method: 'POST' });
-        if (!res.ok) {
-          // Revert on server error
-          setUserVote(postId, currentVote);
-          return;
-        }
+        if (!res.ok) { setUserVote(postId, currentVote); return; }
         const data = await res.json().catch(() => ({}));
         updateVoteUI(postId, data.votes ?? 0, nextVote);
-      } catch (e) {
-        setUserVote(postId, currentVote);
-      }
+      } catch (e) { setUserVote(postId, currentVote); }
     }
 
-    // Initialize vote UI from localStorage on page load
     document.querySelectorAll('[id^="vote-count-"]').forEach(el => {
       const postId = el.id.replace('vote-count-', '');
       const saved = getUserVote(postId);
@@ -566,7 +555,7 @@ app.get('/', (req, res) => {
   `);
 });
 
-// ---------- PAGE 2: Add Comment (dedicated submission page, NO admin link, anonymous only) ----------
+// ---------- PAGE 2: Add Comment ----------
 app.get('/submit', (req, res) => {
   res.send(`
 <!DOCTYPE html>
@@ -626,18 +615,6 @@ app.get('/submit', (req, res) => {
 
 // ---------- Submit (POST) ----------
 app.post('/submit', (req, res) => {
-  const ip = getClientIp(req);
-  if (isRateLimited(ip)) {
-    return res.send(`
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Rate Limited</title>
-<style>${css}</style></head>
-<body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
-<h2>&#9200; Slow down</h2><p style="color:var(--muted);">You can post once every 60 seconds. Please wait and try again.</p>
-<a href="/submit" class="btn btn-primary">Back</a></div></div></body></html>
-    `);
-  }
-
   const subs = readSubmissions();
   const tags = sanitizeTags(req.body.tags || '');
   const newSub = {
@@ -649,12 +626,12 @@ app.post('/submit', (req, res) => {
     time: new Date().toLocaleString(),
     approved: false,
     deleted: false,
+    pinned: false,
     votes: 0,
     replies: []
   };
   subs.push(newSub);
   writeSubmissions(subs);
-  recordPost(ip);
 
   res.send(`
 <!DOCTYPE html>
@@ -667,36 +644,20 @@ app.post('/submit', (req, res) => {
   `);
 });
 
-// ---------- Vote (improved: toggle/switch support) ----------
+// ---------- Vote ----------
 app.post('/vote/:id/:type', (req, res) => {
   const id = parseInt(req.params.id);
   const type = req.params.type; // 'up' or 'down'
-  const ip = getClientIp(req);
   const subs = readSubmissions();
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
 
-  const postVotes = getVoteMapForPost(id);
-  const current = postVotes.get(ip) || null;
-  let delta = 0;
-
-  if (current === null) {
-    // New vote
-    postVotes.set(ip, type);
-    delta = type === 'up' ? 1 : -1;
-  } else if (current === type) {
-    // Same vote again -> undo
-    postVotes.delete(ip);
-    delta = type === 'up' ? -1 : 1;
-  } else {
-    // Switch from up to down or down to up
-    postVotes.set(ip, type);
-    delta = type === 'up' ? 2 : -2;
-  }
-
-  sub.votes = (sub.votes || 0) + delta;
+  const vm = getVoteMapForPost(id);
+  if (type === 'up') vm.up += 1;
+  else vm.down += 1;
+  sub.votes = (sub.votes || 0) + (type === 'up' ? 1 : -1);
   writeSubmissions(subs);
-  res.json({ votes: sub.votes, userVote: postVotes.get(ip) || null });
+  res.json({ votes: sub.votes });
 });
 
 // ---------- Student Reply ----------
@@ -715,7 +676,8 @@ app.post('/posts/:id/reply', (req, res) => {
     opinion: replyText,
     time: new Date().toLocaleString(),
     approved: true,
-    deleted: false
+    deleted: false,
+    replies: []
   });
   writeSubmissions(subs);
   res.redirect('/');
@@ -728,6 +690,17 @@ app.post('/toggle/:id', (req, res) => {
   const subs = readSubmissions();
   const sub = subs.find(s => s.id === id);
   if (sub) sub.approved = sub.approved !== true;
+  writeSubmissions(subs);
+  res.redirect(`/admin?key=${ADMIN_KEY}`);
+});
+
+// ---------- Toggle Pin ----------
+app.post('/pin/:id', (req, res) => {
+  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+  const id = parseInt(req.params.id);
+  const subs = readSubmissions();
+  const sub = subs.find(s => s.id === id);
+  if (sub) sub.pinned = sub.pinned !== true;
   writeSubmissions(subs);
   res.redirect(`/admin?key=${ADMIN_KEY}`);
 });
@@ -760,7 +733,8 @@ app.post('/reply/:id', (req, res) => {
     opinion: replyText,
     time: new Date().toLocaleString(),
     approved: true,
-    deleted: false
+    deleted: false,
+    replies: []
   });
   writeSubmissions(subs);
   res.redirect(`/admin?key=${ADMIN_KEY}`);
@@ -780,7 +754,7 @@ app.post('/edit/:id', (req, res) => {
   res.redirect(`/admin?key=${ADMIN_KEY}`);
 });
 
-// ---------- Admin Panel (ONLY accessible by typing URL with key) ----------
+// ---------- Admin Panel ----------
 app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
@@ -824,6 +798,7 @@ app.get('/admin', (req, res) => {
     const isApproved = s.approved === true;
     const statusBadge = isApproved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
     const delBadge = s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '';
+    const pinBadge = s.pinned ? '<span class="badge badge-pinned">Pinned</span>' : '';
     const votes = s.votes || 0;
     const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `<div style="font-size:12px;color:var(--muted);margin-top:4px;"><strong>Anonymous:</strong> ${escapeHtml(r.opinion)}</div>`).join('');
 
@@ -835,10 +810,11 @@ app.get('/admin', (req, res) => {
       <td class="replies">${repliesHtml || '<em style="color:var(--muted)">No replies</em>'}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
-      <td><span class="badge ${isApproved ? 'badge-approved' : 'badge-pending'}">${isApproved ? 'Approved' : 'Pending'}</span>${delBadge}</td>
+      <td>${statusBadge}${pinBadge}${delBadge}</td>
       <td>
         <div class="admin-actions">
           <button class="btn btn-sm ${isApproved ? 'btn-danger' : 'btn-success'}" onclick="togglePost(${s.id})">${isApproved ? 'Hide' : 'Approve'}</button>
+          <button class="btn btn-sm ${s.pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(${s.id})">${s.pinned ? 'Unpin' : 'Pin'}</button>
           <button class="btn btn-sm btn-danger" onclick="deletePost(${s.id})">Delete</button>
           <button class="btn btn-sm btn-ghost" onclick="openEditModal(${s.id})">Edit</button>
         </div>
@@ -887,11 +863,11 @@ app.get('/admin', (req, res) => {
             <th style="width:60px;">ID</th>
             <th style="width:140px;">Name</th>
             <th>Opinion</th>
-            <th style="width:220px;">Replies</th>
+            <th style="width:240px;">Replies</th>
             <th style="width:130px;">Category</th>
             <th style="width:160px;">Time</th>
-            <th style="width:130px;">Status</th>
-            <th style="width:170px;">Action</th>
+            <th style="width:140px;">Status</th>
+            <th style="width:190px;">Action</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -938,6 +914,9 @@ app.get('/admin', (req, res) => {
 
     function togglePost(id) {
       fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+    }
+    function togglePin(id) {
+      fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
     }
     function deletePost(id) {
       if (!confirm('Delete this post entirely?')) return;
