@@ -383,7 +383,7 @@ function renderPostCard(s, isAdmin = false) {
   `;
 }
 
-// ---------- PAGE 1: View Comments (Homepage, view-only) ----------
+// ---------- PAGE 1: View Comments (Homepage, view-only, NO admin link) ----------
 app.get('/', (req, res) => {
   let subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
   const category = req.query.category || '';
@@ -424,7 +424,6 @@ app.get('/', (req, res) => {
       </div>
       <div class="nav-links">
         <a href="/submit" class="btn btn-primary">&#10010; Add Comment</a>
-        <a class="btn btn-outline btn-sm" href="/admin?key=${ADMIN_KEY}">Admin Panel</a>
       </div>
     </header>
     <p class="tagline">Browse and read approved opinions from the school community.</p>
@@ -477,7 +476,7 @@ app.get('/', (req, res) => {
   `);
 });
 
-// ---------- PAGE 2: Add Comment (dedicated submission page) ----------
+// ---------- PAGE 2: Add Comment (dedicated submission page, NO admin link) ----------
 app.get('/submit', (req, res) => {
   res.send(`
 <!DOCTYPE html>
@@ -691,7 +690,7 @@ app.post('/edit/:id', (req, res) => {
   res.redirect(`/admin?key=${ADMIN_KEY}`);
 });
 
-// ---------- Admin Panel ----------
+// ---------- Admin Panel (ONLY accessible by typing URL with key) ----------
 app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
