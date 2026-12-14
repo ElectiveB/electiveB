@@ -1465,32 +1465,27 @@ app.get('/', (req, res) => {
       const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
       const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
       const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
-      const votesHtml = `
-        <div class="vote-group">
-          <button class="vote-btn" onclick="votePost(${s.id}, 'up')">&#9650;</button>
-          <span class="vote-count">${s.votes || 0}</span>
-          <button class="vote-btn" onclick="votePost(${s.id}, 'down')">&#9660;</button>
-        </div>
-      `;
-      return `
-      <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
-        <div class="post-header">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
-            <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
-            ${pinBadge}
-            ${statusBadge}
-          </div>
-          <span class="post-time">${escapeHtml(s.time)}</span>
-        </div>
-        <div class="post-text">${escapeHtml(s.opinion)}</div>
-        ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-        <div class="post-meta">
-          ${votesHtml}
-          <span>Replies: ${(s.replies || []).filter(r => !r.deleted).length}</span>
-        </div>
-      </div>
-      `;
+      const votesHtml = '<div class="vote-group">' +
+        '<button class="vote-btn" onclick="votePost(' + s.id + ", 'up')">&#9650;</button>' +
+        '<span class="vote-count">' + (s.votes || 0) + '</span>' +
+        '<button class="vote-btn" onclick="votePost(' + s.id + ", 'down')">&#9660;</button>' +
+        '</div>';
+      return '<div class="post ' + (s.pinned ? 'pinned' : '') + ' ' + (s.approved === false ? 'pending' : '') + ' ' + (s.deleted ? 'hidden' : '') + '" id="post-' + s.id + '">' +
+        '<div class="post-header">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>' +
+            '<span class="post-category ' + categoryClass + '">' + escapeHtml(s.category || 'General') + '</span>' +
+            pinBadge + statusBadge +
+          '</div>' +
+          '<span class="post-time">' + escapeHtml(s.time) + '</span>' +
+        '</div>' +
+        '<div class="post-text">' + escapeHtml(s.opinion) + '</div>' +
+        (s.tags && s.tags.length ? '<div class="post-tags">' + s.tags.map(t => '<span class="tag">#' + escapeHtml(t) + '</span>').join('') + '</div>' : '') +
+        '<div class="post-meta">' +
+          votesHtml +
+          '<span>Replies: ' + (s.replies || []).filter(r => !r.deleted).length + '</span>' +
+        '</div>' +
+      '</div>';
     }
   </script>
 </body>
