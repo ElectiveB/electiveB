@@ -842,6 +842,50 @@ select:focus, input[type="text"]:focus {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+
+/* ---------- Newest tags chips ---------- */
+.newest-tags {
+  margin-bottom: 24px;
+}
+
+.newest-tags h4 {
+  font-size: 14px;
+  font-weight: 900;
+  margin-bottom: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  margin-bottom: 8px;
+}
+
+.tag-chip:hover {
+  border-color: var(--primary);
+  background: rgba(0,0,0,0.03);
+  color: var(--primary);
+}
+
+[data-theme="light"] .tag-chip:hover {
+  background: rgba(0,0,0,0.03);
+}
+
+.tag-chip .icon {
+  font-size: 12px;
+}
 `;
 
 // ---------- Render Nested Reply ----------
@@ -1105,6 +1149,21 @@ app.get('/categories', (req, res) => {
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
+  // Collect newest 8 tags
+  const tagMap = new Map();
+  subs.forEach(s => {
+    (s.tags || []).forEach(tag => {
+      const existing = tagMap.get(tag);
+      if (!existing || new Date(s.time) > new Date(existing.time)) {
+        tagMap.set(tag, { tag, time: s.time });
+      }
+    });
+  });
+  const newestTags = Array.from(tagMap.values())
+    .sort((a, b) => new Date(b.time) - new Date(a.time))
+    .slice(0, 8);
+  const tagChips = newestTags.map(t => `<a href="/?tag=${encodeURIComponent(t.tag)}" class="tag-chip"><span class="icon">#</span>${escapeHtml(t.tag)}</a>`).join('');
+
   const body = `
     <div class="container">
       <div class="content-header">
@@ -1113,6 +1172,11 @@ app.get('/categories', (req, res) => {
       </div>
       <p class="tagline">分類與搜尋</p>
       <div class="category-grid">${categoryItems}</div>
+
+      <div class="newest-tags">
+        <h4>Newest Tags</h4>
+        ${tagChips || '<span style="color:var(--muted);font-size:13px;">No tags yet.</span>'}
+      </div>
 
       <div class="search-section">
         <div class="content-header">
