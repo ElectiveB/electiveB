@@ -10,6 +10,9 @@ const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(__dirname));
+app.get('/logo.jpg', (req, res) => {
+  res.sendFile(path.join(__dirname, 'logo.jpg'));
+});
 
 // ---------- Data ----------
 if (!fs.existsSync(DATA_FILE)) {
