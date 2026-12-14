@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -142,7 +142,6 @@ body {
   opacity: 1;
 }
 
-/* Hide labels when sidebar is NOT hovered */
 .sidebar:not(:hover) .sidebar-item .label {
   display: none;
 }
@@ -309,110 +308,6 @@ select:focus, input[type="text"]:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
-}
-
-/* ---------- Submission Form (Bottom Sheet) ---------- */
-.compose-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.4);
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 200;
-  padding-bottom: 0;
-}
-
-.compose-overlay.open {
-  display: flex;
-}
-
-.compose-sheet {
-  background: var(--card);
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  width: 100%;
-  max-width: 500px;
-  padding: 24px;
-  box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
-  border: 1px solid var(--border);
-}
-
-.compose-handle {
-  width: 32px;
-  height: 4px;
-  background: var(--accent);
-  border-radius: 2px;
-  margin: 0 auto 16px auto;
-}
-
-.compose-sheet h2 {
-  font-size: 18px;
-  font-weight: 900;
-  margin-bottom: 6px;
-  color: var(--text);
-  letter-spacing: -0.01em;
-}
-
-.compose-tagline {
-  color: var(--muted);
-  font-size: 13px;
-  margin-bottom: 20px;
-}
-
-.compose-sheet form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.compose-sheet label {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--muted);
-  margin-bottom: 6px;
-  display: block;
-  letter-spacing: 0.08em;
-}
-
-.compose-sheet input, .compose-sheet textarea, .compose-sheet select {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 14px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.compose-sheet input:focus, .compose-sheet textarea:focus, .compose-sheet select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
-}
-
-.compose-sheet textarea {
-  resize: vertical;
-  min-height: 120px;
-}
-
-.compose-actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-
-.compose-cancel {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.compose-cancel:hover {
-  color: var(--text);
 }
 
 /* ---------- Posts ---------- */
@@ -1022,16 +917,13 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       <a class="sidebar-item ${locationPath() === '/post' ? 'active' : ''}" href="/post">
         <span class="icon">✏️</span><span class="label">發秘密</span>
       </a>
-      <a class="sidebar-item ${locationPath() === '/search' ? 'active' : ''}" href="/search">
-        <span class="icon">🔍</span><span class="label">搜尋</span>
-      </a>
       <a class="sidebar-item ${locationPath() === '/settings' ? 'active' : ''}" href="/settings">
         <span class="icon">⚙️</span><span class="label">設定</span>
       </a>
     </nav>
     <div class="sidebar-footer">
       <button class="sidebar-toggle" id="sidebarToggle">
-        <span class="icon">↔</span><span class="label">縮放</span>
+        <span class="icon">↔</span>
       </button>
     </div>
   </aside>
@@ -1041,42 +933,14 @@ function layout(pageTitle, bodyContent, extraJs = '') {
     ${bodyContent}
   </div>
 
-  <!-- Compose Sheet (only on home/post) -->
-  <div class="compose-overlay" id="composeOverlay">
-    <div class="compose-sheet">
-      <div class="compose-handle"></div>
-      <h2>發表秘密</h2>
-      <p class="compose-tagline">匿名發布</p>
-      <form id="composeForm" action="/submit" method="POST">
-        <div>
-          <label>Category</label>
-          <select name="category" required>
-            <option value="General">General</option>
-            <option value="School Facilities">School Facilities</option>
-            <option value="Teachers">Teachers</option>
-            <option value="Cafeteria">Cafeteria</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div>
-          <label>What's on your mind?</label>
-          <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
-        </div>
-        <div>
-          <label>Tags (comma-separated)</label>
-          <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
-        </div>
-        <div class="compose-actions">
-          <button type="button" class="compose-cancel" onclick="closeCompose()">取消</button>
-          <button type="submit" class="btn btn-primary">發表</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script>
     // Theme - DEFAULT LIGHT MODE
     document.getElementById('themeToggle').addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+      localStorage.setItem('theme', dark ? 'light' : 'dark');
+    });
+    document.getElementById('settingsThemeToggle')?.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
       localStorage.setItem('theme', dark ? 'light' : 'dark');
@@ -1093,24 +957,12 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       isMinimized = !isMinimized;
       if (isMinimized) {
         sidebar.style.width = 'var(--sidebar-min-width)';
-        sidebarToggle.innerHTML = '<span class="icon">›</span><span class="label">展開</span>';
+        sidebarToggle.innerHTML = '<span class="icon">›</span>';
       } else {
         sidebar.style.width = 'var(--sidebar-width)';
-        sidebarToggle.innerHTML = '<span class="icon">↔</span><span class="label">縮放</span>';
+        sidebarToggle.innerHTML = '<span class="icon">↔</span>';
       }
     }
-
-    // Compose sheet
-    const composeOverlay = document.getElementById('composeOverlay');
-    function openCompose() {
-      composeOverlay.classList.add('open');
-    }
-    function closeCompose() {
-      composeOverlay.classList.remove('open');
-    }
-    composeOverlay.addEventListener('click', (e) => {
-      if (e.target === composeOverlay) closeCompose();
-    });
 
     // Voting
     function getUserVote(postId) {
@@ -1157,7 +1009,7 @@ function layout(pageTitle, bodyContent, extraJs = '') {
 }
 
 function locationPath() {
-  return '/'; // placeholder, set per-route
+  return '/';
 }
 
 // ---------- Home Page (student submissions only) ----------
@@ -1210,8 +1062,6 @@ app.get('/', (req, res) => {
         document.documentElement.dataset.theme = dark ? 'light' : 'dark';
         localStorage.setItem('theme', dark ? 'light' : 'dark');
       });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-
       function applyFilters() {
         const cat = document.getElementById('categoryFilter').value;
         const tag = document.getElementById('tagFilter').value;
@@ -1228,75 +1078,12 @@ app.get('/', (req, res) => {
   res.send(layout('校草討伐區', body));
 });
 
-// ---------- Categories Page ----------
+// ---------- Categories + Search Page ----------
 app.get('/categories', (req, res) => {
   const subs = readSubmissions();
   const categoryItems = ['全部', '綜合', '校園設施', '師生關係', '食堂', '其他']
     .map(c => `<a href="/?category=${encodeURIComponent(c)}" class="category-item"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
 
-  const body = `
-    <div class="container">
-      <div class="content-header">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓</button>
-      </div>
-      <p class="tagline">選擇分類瀏覽</p>
-      <div class="category-grid">${categoryItems}</div>
-    </div>
-
-    <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    </script>
-  `;
-
-  res.send(layout('分類', body));
-});
-
-// ---------- Post Page ----------
-app.get('/post', (req, res) => {
-  const body = `
-    <div class="container" style="max-width:600px;">
-      <div class="content-header">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓</button>
-      </div>
-      <p class="tagline">點擊下方發布按鈕</p>
-      <div style="display:flex;justify-content:center;padding:40px 0;">
-        <button class="btn btn-primary" onclick="openCompose()">✨ 發表秘密</button>
-      </div>
-    </div>
-
-    <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-
-      function openCompose() {
-        document.getElementById('composeOverlay').classList.add('open');
-      }
-      function closeCompose() {
-        document.getElementById('composeOverlay').classList.remove('open');
-      }
-      document.getElementById('composeOverlay').addEventListener('click', (e) => {
-        if (e.target === document.getElementById('composeOverlay')) closeCompose();
-      });
-    </script>
-  `;
-
-  res.send(layout('發秘密', body));
-});
-
-// ---------- Search Page ----------
-app.get('/search', (req, res) => {
-  const subs = readSubmissions();
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
@@ -1306,19 +1093,24 @@ app.get('/search', (req, res) => {
         <a class="logo" href="/">校草討伐區</a>
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
-      <p class="tagline">搜尋秘密</p>
-      <div class="filters">
-        <div class="filter-group" style="flex:1;">
-          <label>Keyword</label>
-          <input type="text" id="searchKeyword" placeholder="Search secrets...">
+      <p class="tagline">分類與搜尋</p>
+      <div class="category-grid">${categoryItems}</div>
+
+      <div style="margin-top:32px;">
+        <h3 style="font-size:16px;font-weight:900;margin-bottom:12px;color:var(--text);">搜尋秘密</h3>
+        <div class="filters">
+          <div class="filter-group" style="flex:1;">
+            <label>Keyword</label>
+            <input type="text" id="searchKeyword" placeholder="Search secrets...">
+          </div>
+          <div class="filter-group">
+            <label>Category</label>
+            <select id="searchCategoryFilter"><option value="">All</option>${categoryOptions}</select>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="applySearchFilters()">Search</button>
         </div>
-        <div class="filter-group">
-          <label>Category</label>
-          <select id="searchCategoryFilter"><option value="">All</option>${categoryOptions}</select>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="applySearchFilters()">Search</button>
       </div>
-      <h2 class="section-title">搜尋結果</h2>
+      <h3 style="font-size:16px;font-weight:900;margin-top:24px;margin-bottom:12px;color:var(--text);">搜尋結果</h3>
       <div class="posts-list" id="searchPostsList"></div>
     </div>
 
@@ -1387,7 +1179,52 @@ app.get('/search', (req, res) => {
     </script>
   `;
 
-  res.send(layout('搜尋', body));
+  res.send(layout('分類', body));
+});
+
+// ---------- Post Page (shows compose form directly) ----------
+app.get('/post', (req, res) => {
+  const body = `
+    <div class="container" style="max-width:600px;">
+      <div class="content-header">
+        <a class="logo" href="/">校草討伐區</a>
+        <button class="theme-toggle" id="themeToggle">🌓</button>
+      </div>
+      <p class="tagline">匿名發表你的秘密</p>
+      <form class="card" id="composeForm" action="/submit" method="POST">
+        <div>
+          <label>Category</label>
+          <select name="category" required>
+            <option value="General">General</option>
+            <option value="School Facilities">School Facilities</option>
+            <option value="Teachers">Teachers</option>
+            <option value="Cafeteria">Cafeteria</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label>What's on your mind?</label>
+          <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
+        </div>
+        <div>
+          <label>Tags (comma-separated)</label>
+          <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">發表秘密</button>
+      </form>
+    </div>
+
+    <script>
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+        localStorage.setItem('theme', dark ? 'light' : 'dark');
+      });
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    </script>
+  `;
+
+  res.send(layout('發秘密', body));
 });
 
 // ---------- Settings Page ----------
@@ -1786,9 +1623,8 @@ app.get('/admin', (req, res) => {
 app.listen(PORT, () => {
   console.log(`Host running at http://localhost:${PORT}`);
   console.log(`Home:   http://localhost:${PORT}/`);
-  console.log(`Categories: http://localhost:${PORT}/categories`);
+  console.log(`Categories+Search: http://localhost:${PORT}/categories`);
   console.log(`Post:   http://localhost:${PORT}/post`);
-  console.log(`Search: http://localhost:${PORT}/search`);
   console.log(`Settings: http://localhost:${PORT}/settings`);
   console.log(`Admin:  http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
 });
