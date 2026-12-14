@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -53,27 +53,6 @@ const css = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg: #ffffff;
-  --surface: #f5f5f5;
-  --card: #ffffff;
-  --text: #000000;
-  --muted: #666666;
-  --border: #cccccc;
-  --primary: #000000;
-  --accent: #cccccc;
-  --upvote: #dc2626;
-  --downvote: #b91c1c;
-  --success: #dc2626;
-  --warning: #f59e0b;
-  --radius: 16px;
-  --shadow: 0 2px 8px rgba(0,0,0,0.08);
-  --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --sidebar-width: 260px;
-  --sidebar-min-width: 72px;
-}
-
-[data-theme="dark"] {
   --bg: #000000;
   --surface: #111111;
   --card: #0a0a0a;
@@ -82,6 +61,27 @@ const css = `
   --border: #333333;
   --primary: #ffffff;
   --accent: #444444;
+  --upvote: #dc2626;
+  --downvote: #b91c1c;
+  --success: #dc2626;
+  --warning: #f59e0b;
+  --radius: 16px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.4);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sidebar-width: 260px;
+  --sidebar-min-width: 72px;
+}
+
+[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #f5f5f5;
+  --card: #ffffff;
+  --text: #000000;
+  --muted: #666666;
+  --border: #cccccc;
+  --primary: #000000;
+  --accent: #cccccc;
 }
 
 html {
@@ -176,14 +176,19 @@ body {
   color: var(--primary);
 }
 
-[data-theme="dark"] .sidebar-item:hover {
-  background: rgba(255,255,255,0.05);
+[data-theme="light"] .sidebar-item:hover {
+  background: rgba(0,0,0,0.04);
 }
 
 .sidebar-item.active {
   background: var(--primary);
-  color: #fff;
+  color: #000;
   box-shadow: var(--shadow);
+}
+
+[data-theme="light"] .sidebar-item.active {
+  background: #000;
+  color: #fff;
 }
 
 .sidebar-item .icon {
@@ -223,8 +228,8 @@ body {
   background: rgba(0,0,0,0.04);
 }
 
-[data-theme="dark"] .sidebar-toggle:hover {
-  background: rgba(255,255,255,0.05);
+[data-theme="light"] .sidebar-toggle:hover {
+  background: rgba(0,0,0,0.04);
 }
 
 /* ---------- Main Content ---------- */
@@ -268,7 +273,7 @@ body {
   font-size: 13px;
 }
 
-/* ---------- Filters ---------- */
+/* ---------- Filters (Home page only - no search input) ---------- */
 .filters {
   display: flex;
   gap: 10px;
@@ -345,11 +350,11 @@ select:focus, input[type="text"]:focus {
 
 .post.pinned {
   border-left: 4px solid var(--warning);
-  background: linear-gradient(135deg, #fdfdfd 0%, #f0f0f0 100%);
+  background: linear-gradient(135deg, #141414 0%, #0a0a0a 100%);
 }
 
-[data-theme="dark"] .post.pinned {
-  background: linear-gradient(135deg, #141414 0%, #0a0a0a 100%);
+[data-theme="light"] .post.pinned {
+  background: linear-gradient(135deg, #fdfdfd 0%, #f0f0f0 100%);
 }
 
 .post.pending {
@@ -386,9 +391,9 @@ select:focus, input[type="text"]:focus {
   border: 1px solid var(--border);
 }
 
-[data-theme="dark"] .post-category {
-  background: rgba(255,255,255,0.05);
-  color: #888888;
+[data-theme="light"] .post-category {
+  background: rgba(0,0,0,0.05);
+  color: #666;
 }
 
 .post-category.urgent { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
@@ -407,7 +412,7 @@ select:focus, input[type="text"]:focus {
   letter-spacing: 0.08em;
 }
 
-[data-theme="dark"] .pin-badge {
+[data-theme="light"] .pin-badge {
   color: #000;
 }
 
@@ -436,14 +441,14 @@ select:focus, input[type="text"]:focus {
   font-size: 10px;
   padding: 3px 8px;
   border-radius: 8px;
-  background: #f1f1f1;
-  color: var(--muted);
+  background: #1a1a1a;
+  color: #888888;
   border: 1px solid var(--border);
 }
 
-[data-theme="dark"] .tag {
-  background: #1a1a1a;
-  color: #888888;
+[data-theme="light"] .tag {
+  background: #f1f1f1;
+  color: #666;
 }
 
 .post-meta {
@@ -486,8 +491,8 @@ select:focus, input[type="text"]:focus {
   background: rgba(0,0,0,0.05);
 }
 
-[data-theme="dark"] .vote-btn:hover {
-  background: rgba(255,255,255,0.05);
+[data-theme="light"] .vote-btn:hover {
+  background: rgba(0,0,0,0.05);
 }
 
 .vote-btn.up-active {
@@ -545,6 +550,11 @@ select:focus, input[type="text"]:focus {
 [data-theme="dark"] .reply {
   background: #0d0d0d;
   border-color: #333333;
+}
+
+[data-theme="light"] .reply {
+  background: #f5f5f5;
+  border-color: #cccccc;
 }
 
 .reply.nested {
@@ -607,13 +617,13 @@ select:focus, input[type="text"]:focus {
   background: rgba(0,0,0,0.03);
 }
 
-[data-theme="dark"] .category-item:hover {
-  background: rgba(255,255,255,0.03);
+[data-theme="light"] .category-item:hover {
+  background: rgba(0,0,0,0.03);
 }
 
 .category-item.active {
   background: var(--primary);
-  color: #fff;
+  color: #000;
   border-color: var(--primary);
 }
 
@@ -934,7 +944,7 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   </div>
 
   <script>
-    // Theme - DEFAULT LIGHT MODE
+    // Theme
     document.getElementById('themeToggle').addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -1012,7 +1022,7 @@ function locationPath() {
   return '/';
 }
 
-// ---------- Home Page (student submissions only) ----------
+// ---------- Home Page (student submissions only, no search input) ----------
 app.get('/', (req, res) => {
   const subs = readSubmissions();
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
@@ -1046,10 +1056,6 @@ app.get('/', (req, res) => {
           <label>Tag</label>
           <select id="tagFilter"><option value="">All</option>${tagOptions}</select>
         </div>
-        <div class="filter-group" style="flex:1;">
-          <label>Search</label>
-          <input type="text" id="searchFilter" placeholder="Search secrets...">
-        </div>
         <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
       </div>
       <h2 class="section-title">所有秘密</h2>
@@ -1065,11 +1071,9 @@ app.get('/', (req, res) => {
       function applyFilters() {
         const cat = document.getElementById('categoryFilter').value;
         const tag = document.getElementById('tagFilter').value;
-        const q = document.getElementById('searchFilter').value;
         const url = new URL(window.location);
         if (cat) url.searchParams.set('category', cat); else url.searchParams.delete('category');
         if (tag) url.searchParams.set('tag', tag); else url.searchParams.delete('tag');
-        if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
         window.location.href = url.toString();
       }
     </script>
