@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -54,7 +54,7 @@ const css = `
 
 :root {
   --bg: #ffffff;
-  --surface: #f7f7f7;
+  --surface: #f5f5f5;
   --card: #ffffff;
   --text: #000000;
   --muted: #666666;
@@ -65,7 +65,7 @@ const css = `
   --downvote: #b91c1c;
   --success: #dc2626;
   --warning: #f59e0b;
-  --radius: 12px;
+  --radius: 16px;
   --shadow: 0 2px 8px rgba(0,0,0,0.08);
   --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -92,12 +92,7 @@ body {
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-}
-
-.container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 40px 20px;
+  padding-bottom: 80px; /* for bottom tab bar */
 }
 
 /* ---------- Header ---------- */
@@ -105,122 +100,85 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
-  flex-wrap: wrap;
-  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 20px;
 }
 
 .logo {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 900;
   letter-spacing: -0.03em;
   color: var(--primary);
   text-decoration: none;
 }
 
-.logo span {
-  color: var(--muted);
-}
-
 .tagline {
   color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-
-.nav-links {
-  display: flex;
-  gap: 10px;
-}
-
-/* ---------- Buttons ---------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
   font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+}
+
+/* ---------- Tab Navigation (Bottom) ---------- */
+.tab-bar {
+  position: fixed;
+  bottom: env(safe-area-inset-bottom, 0);
+  left: 0;
+  right: 0;
+  height: 72px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 12px);
+}
+
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--muted);
   text-decoration: none;
-  color: var(--text);
-  background: var(--card);
+  font-size: 11px;
+  font-weight: 800;
   transition: all 0.15s ease;
 }
 
-.btn:hover {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-hover);
+.tab-item:hover {
+  background: rgba(0,0,0,0.04);
 }
 
-.btn-outline {
-  background: var(--card);
-  color: var(--primary);
-}
-
-.btn-outline:hover {
-  background: var(--primary);
-  color: #fff;
-}
-
-.btn-sm {
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
-.btn-danger {
-  background: var(--downvote);
-  color: #fff;
-  border-color: var(--downvote);
-}
-
-.btn-danger:hover {
-  background: #7f1d1d;
-}
-
-.btn-success {
-  background: var(--upvote);
-  color: #fff;
-  border-color: var(--upvote);
-}
-
-.btn-success:hover {
-  background: #b91c1c;
-}
-
-.btn-ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-}
-
-.btn-ghost:hover {
-  background: rgba(0,0,0,0.05);
-  color: var(--text);
-}
-
-[data-theme="dark"] .btn-ghost:hover {
+[data-theme="dark"] .tab-item:hover {
   background: rgba(255,255,255,0.05);
 }
 
-.theme-toggle {
-  background: var(--card);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 14px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.tab-item.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.tab-item .icon {
+  font-size: 18px;
+}
+
+.tab-item .label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Tab Content ---------- */
+.tab-content {
+  display: none;
+  min-height: 400px;
+}
+
+.tab-content.active {
+  display: block;
 }
 
 /* ---------- Filters ---------- */
@@ -228,7 +186,7 @@ header {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 32px;
+  margin-bottom: 24px;
   background: var(--surface);
   padding: 18px;
   border-radius: var(--radius);
@@ -265,31 +223,62 @@ select:focus, input[type="text"]:focus {
   box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
 }
 
-/* ---------- Submission Form ---------- */
-form.card {
+/* ---------- Submission Form (Bottom Sheet) ---------- */
+.compose-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.compose-overlay.open {
+  display: flex;
+}
+
+.compose-sheet {
   background: var(--card);
-  padding: 28px;
-  border-radius: var(--radius);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  width: 100%;
+  max-width: 500px;
+  padding: 24px;
+  box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  margin-bottom: 40px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
 }
 
-@media (min-width: 640px) {
-  form.card {
-    grid-template-columns: 1fr 1fr;
-  }
+.compose-handle {
+  width: 32px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 2px;
+  margin: 0 auto 16px auto;
 }
 
-form.card > div:nth-child(3),
-form.card > div:nth-child(4) {
-  grid-column: 1 / -1;
+.compose-sheet h2 {
+  font-size: 18px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  color: var(--text);
+  letter-spacing: -0.01em;
 }
 
-label {
+.compose-tagline {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.compose-sheet form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compose-sheet label {
   font-size: 12px;
   font-weight: 800;
   color: var(--muted);
@@ -298,7 +287,7 @@ label {
   letter-spacing: 0.08em;
 }
 
-input, textarea, select {
+.compose-sheet input, .compose-sheet textarea, .compose-sheet select {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -308,39 +297,58 @@ input, textarea, select {
   color: var(--text);
 }
 
-input:focus, textarea:focus, select:focus {
+.compose-sheet input:focus, .compose-sheet textarea:focus, .compose-sheet select:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
 }
 
-textarea {
+.compose-sheet textarea {
   resize: vertical;
   min-height: 120px;
 }
 
+.compose-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.compose-cancel {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.compose-cancel:hover {
+  color: var(--text);
+}
+
 /* ---------- Posts ---------- */
 .section-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   color: var(--text);
   letter-spacing: -0.01em;
   text-transform: uppercase;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .posts-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .post {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 22px;
+  padding: 20px;
   box-shadow: var(--shadow);
   position: relative;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -499,7 +507,6 @@ textarea {
   background: rgba(255,255,255,0.05);
 }
 
-/* Upvote active = bright red */
 .vote-btn.up-active {
   background: var(--upvote);
   color: #fff;
@@ -510,7 +517,6 @@ textarea {
   background: #b91c1c;
 }
 
-/* Downvote active = dark red */
 .vote-btn.down-active {
   background: var(--downvote);
   color: #fff;
@@ -587,6 +593,76 @@ textarea {
   font-weight: 700;
   margin-bottom: 8px;
   color: var(--text);
+}
+
+/* ---------- Categories Tab ---------- */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  transition: all 0.15s ease;
+}
+
+.category-item:hover {
+  border-color: var(--primary);
+  background: rgba(0,0,0,0.03);
+}
+
+[data-theme="dark"] .category-item:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.category-item.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* ---------- Settings Tab ---------- */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-item:last-child {
+  border-bottom: none;
+}
+
+.admin-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.admin-link:hover {
+  text-decoration: underline;
 }
 
 /* ---------- Admin ---------- */
@@ -892,7 +968,7 @@ function renderReply(r, depth = 0) {
 function renderPostCard(s, isAdmin = false) {
   const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
-  const pinBadge = s.pinned ? '<span class="pin-badge">Pinned</span>' : '';
+  const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
   const adminHtml = isAdmin
     ? `<div class="admin-actions">
          <button class="btn btn-sm btn-success" onclick="togglePost(${s.id})">${s.approved === true ? 'Hide' : 'Approve'}</button>
@@ -959,34 +1035,30 @@ function sortByVotesThenTime(a, b) {
   return (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time);
 }
 
-// ---------- PAGE 1: View Comments ----------
+// ---------- SPA Main Page ----------
 app.get('/', (req, res) => {
-  let subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
-  const category = req.query.category || '';
-  const tag = req.query.tag || '';
-  const q = (req.query.q || '').toLowerCase();
-
-  if (category) subs = subs.filter(s => s.category === category);
-  if (tag) subs = subs.filter(s => (s.tags || []).includes(tag));
-  if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q));
-
-  const pinned = subs.filter(s => s.pinned === true);
-  const unpinned = subs.filter(s => s.pinned !== true).sort(sortByVotesThenTime);
-  subs = [...pinned, ...unpinned];
-
-  const allCategories = [...new Set(readSubmissions().map(s => s.category).filter(Boolean))];
-  const allTags = [...new Set(readSubmissions().flatMap(s => s.tags || []))];
+  const subs = readSubmissions();
+  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+  const allTags = [...new Set(subs.flatMap(s => s.tags || []))];
 
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
-  const postsHtml = subs.length
-    ? subs.map(s => renderPostCard(s, false)).join('')
-    : '<div class="empty-state"><p>No secrets yet.</p><p style="font-size:14px;font-weight:400;">Be the first to share.</p></div>';
+  const categoryItems = ['全部', '綜合', '校園設施', '師生關係', '食堂', '其他']
+    .map(c => `<a href="#" class="category-item ${c === '全部' ? 'active' : ''}" onclick="filterCategory('${escapeHtml(c)}')"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
+
+  const approvedSubs = subs.filter(s => !s.deleted && s.approved === true);
+  const pinned = approvedSubs.filter(s => s.pinned === true);
+  const unpinned = approvedSubs.filter(s => s.pinned !== true).sort(sortByVotesThenTime);
+  const feedSubs = [...pinned, ...unpinned];
+
+  const postsHtml = feedSubs.length
+    ? feedSubs.map(s => renderPostCard(s, false)).join('')
+    : '<div class="empty-state"><p>沒有秘密</p><p style="font-size:14px;font-weight:400;">第一個發表秘密的人是你。</p></div>';
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -994,18 +1066,14 @@ app.get('/', (req, res) => {
   <style>${css}</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
-      </div>
-      <div class="nav-links">
-        <a href="/submit" class="btn btn-primary">✨ Share a Secret</a>
-      </div>
-    </header>
-    <p class="tagline">Share your secrets anonymously.</p>
+  <header>
+    <a class="logo" href="#home">校草討伐區</a>
+    <button class="theme-toggle" id="themeToggle">🌓</button>
+  </header>
 
+  <!-- Home Tab -->
+  <div id="tab-home" class="tab-content active">
+    <p class="tagline">匿名發表你的秘密。</p>
     <div class="filters">
       <div class="filter-group">
         <label>Category</label>
@@ -1021,19 +1089,134 @@ app.get('/', (req, res) => {
       </div>
       <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
     </div>
-
     <h2 class="section-title">所有秘密</h2>
     <div class="posts-list" id="postsList">${postsHtml}</div>
   </div>
 
+  <!-- Categories Tab -->
+  <div id="tab-categories" class="tab-content">
+    <p class="tagline">選擇分類瀏覽</p>
+    <div class="category-grid">${categoryItems}</div>
+  </div>
+
+  <!-- Post Tab (placeholder - opens sheet) -->
+  <div id="tab-post" class="tab-content">
+    <p class="tagline">點擊下方發布按鈕</p>
+    <div style="display:flex;justify-content:center;padding:40px 0;">
+      <button class="btn btn-primary" onclick="openCompose()">✨ 發表秘密</button>
+    </div>
+  </div>
+
+  <!-- Settings Tab -->
+  <div id="tab-settings" class="tab-content">
+    <p class="tagline">設定選項</p>
+    <div class="settings-list">
+      <div class="settings-item">
+        <span>Dark Mode</span>
+        <button class="btn btn-outline btn-sm" id="settingsThemeToggle">Toggle</button>
+      </div>
+      <div class="settings-item">
+        <span>管理後台</span>
+        <a href="/admin?key=${ADMIN_KEY}" class="admin-link">Enter Admin</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compose Sheet -->
+  <div class="compose-overlay" id="composeOverlay">
+    <div class="compose-sheet">
+      <div class="compose-handle"></div>
+      <h2>發表秘密</h2>
+      <p class="compose-tagline">匿名發布</p>
+      <form id="composeForm" action="/submit" method="POST">
+        <div>
+          <label>Category</label>
+          <select name="category" required>
+            <option value="General">General</option>
+            <option value="School Facilities">School Facilities</option>
+            <option value="Teachers">Teachers</option>
+            <option value="Cafeteria">Cafeteria</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label>What's on your mind?</label>
+          <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
+        </div>
+        <div>
+          <label>Tags (comma-separated)</label>
+          <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
+        </div>
+        <div class="compose-actions">
+          <button type="button" class="compose-cancel" onclick="closeCompose()">取消</button>
+          <button type="submit" class="btn btn-primary">發表</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <nav class="tab-bar">
+    <a class="tab-item active" id="tab-home-btn" href="#home" onclick="switchTab('home', event)">
+      <span class="icon">🏠</span><span class="label">首頁</span>
+    </a>
+    <a class="tab-item" id="tab-categories-btn" href="#categories" onclick="switchTab('categories', event)">
+      <span class="icon">📂</span><span class="label">分類</span>
+    </a>
+    <a class="tab-item" id="tab-post-btn" href="#post" onclick="switchTab('post', event)">
+      <span class="icon">✏️</span><span class="label">發秘密</span>
+    </a>
+    <a class="tab-item" id="tab-settings-btn" href="#settings" onclick="switchTab('settings', event)">
+      <span class="icon">⚙️</span><span class="label">設定</span>
+    </a>
+  </nav>
+
   <script>
+    // Tab switching
+    function switchTab(tabName, e) {
+      if (e) e.preventDefault();
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.getElementById('tab-' + tabName + '-btn').classList.add('active');
+      window.location.hash = tabName;
+    }
+
+    // Init tab from hash
+    (function() {
+      const hash = window.location.hash.replace('#', '');
+      if (hash && ['home','categories','post','settings'].includes(hash)) {
+        switchTab(hash);
+      }
+    })();
+
+    // Theme
     document.getElementById('themeToggle').addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+      localStorage.setItem('theme', dark ? 'light' : 'dark');
+    });
+    document.getElementById('settingsThemeToggle').addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
       localStorage.setItem('theme', dark ? 'light' : 'dark');
     });
     if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
+    // Compose sheet
+    const composeOverlay = document.getElementById('composeOverlay');
+    function openCompose() {
+      composeOverlay.classList.add('open');
+      switchTab('post');
+    }
+    function closeCompose() {
+      composeOverlay.classList.remove('open');
+    }
+    composeOverlay.addEventListener('click', (e) => {
+      if (e.target === composeOverlay) closeCompose();
+    });
+
+    // Voting
     function getUserVote(postId) {
       return localStorage.getItem('vote-' + postId) || null;
     }
@@ -1057,7 +1240,6 @@ app.get('/', (req, res) => {
       else if (currentVote === type) nextVote = null;
       else nextVote = type;
       setUserVote(postId, nextVote);
-
       try {
         const res = await fetch('/vote/' + postId + '/' + type, { method: 'POST' });
         if (!res.ok) { setUserVote(postId, currentVote); return; }
@@ -1082,68 +1264,20 @@ app.get('/', (req, res) => {
       if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
       window.location.href = url.toString();
     }
+
+    function filterCategory(cat) {
+      document.getElementById('categoryFilter').value = cat;
+      applyFilters();
+    }
   </script>
 </body>
 </html>
   `);
 });
 
-// ---------- PAGE 2: Add Comment ----------
+// ---------- Legacy /submit redirect ----------
 app.get('/submit', (req, res) => {
-  res.send(`
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Add Secret</title>
-  <style>${css}</style>
-</head>
-<body>
-  <div class="container" style="max-width:600px;">
-    <header>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
-      </div>
-      <a href="/" class="btn btn-outline">← Back</a>
-    </header>
-    <p class="tagline">Post your secret anonymously.</p>
-
-    <form class="card" id="submitForm" action="/submit" method="POST">
-      <div>
-        <label>Category</label>
-        <select name="category" required>
-          <option value="General">General</option>
-          <option value="School Facilities">School Facilities</option>
-          <option value="Teachers">Teachers</option>
-          <option value="Cafeteria">Cafeteria</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <div style="grid-column: 1 / -1;">
-        <label>What's on your mind?</label>
-        <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
-      </div>
-      <div style="grid-column: 1 / -1;">
-        <label>Tags (comma-separated)</label>
-        <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
-      </div>
-      <button class="btn btn-primary" type="submit">Post Secret</button>
-    </form>
-  </div>
-
-  <script>
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-      localStorage.setItem('theme', dark ? 'light' : 'dark');
-    });
-    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-  </script>
-</body>
-</html>
-  `);
+  res.redirect('/#post');
 });
 
 // ---------- Submit (POST) ----------
@@ -1173,7 +1307,7 @@ app.post('/submit', (req, res) => {
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:28px;margin-bottom:14px;">✨</div>
 <h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
-<a href="/" class="btn btn-primary" style="margin-top:16px;">返回首頁</a></div></div></body></html>
+<a href="/" class="btn btn-primary" style="margin-top:16px;">View Secrets</a></div></div></body></html>
   `);
 });
 
@@ -1292,7 +1426,7 @@ app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
 <style>${css}</style></head>
 <body>
   <div class="login-wrap">
@@ -1358,16 +1492,16 @@ app.get('/admin', (req, res) => {
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
 <style>${css}</style></head>
 <body>
   <div class="admin-container container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
         <div class="logo">校草討伐區</div>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
+        <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
-      <a class="btn btn-outline" href="/">View 校草討伐區</a>
+      <a class="btn btn-outline" href="/">View Secrets</a>
     </header>
 
     <div class="meta-row">
@@ -1412,7 +1546,7 @@ app.get('/admin', (req, res) => {
   <div class="modal-overlay" id="editModal" style="display:none;">
     <div class="modal">
       <a class="close-modal" onclick="closeEditModal()">&times;</a>
-      <h3>Edit Secret</h3>
+      <h3>編輯秘密</h3>
       <form id="editForm" action="" method="POST">
         <input type="hidden" name="id" id="editId">
         <div class="form-group">
@@ -1489,7 +1623,6 @@ app.get('/admin', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Host running at http://localhost:${PORT}`);
-  console.log(`View 校草討伐區:  http://localhost:${PORT}/`);
-  console.log(`Add Secret:    http://localhost:${PORT}/submit`);
+  console.log(`View Secrets:  http://localhost:${PORT}/`);
   console.log(`Admin panel:   http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
 });
