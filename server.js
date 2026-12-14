@@ -1000,9 +1000,6 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       <a class="sidebar-item ${locationPath() === '/post' ? 'active' : ''}" href="/post">
         <span class="icon">✏️</span><span class="label">發秘密</span>
       </a>
-      <a class="sidebar-item ${locationPath() === '/settings' ? 'active' : ''}" href="/settings">
-        <span class="icon">⚙️</span><span class="label">設定</span>
-      </a>
     </nav>
     <div class="sidebar-footer">
       <button class="sidebar-toggle" id="sidebarToggle">
@@ -1020,7 +1017,6 @@ function layout(pageTitle, bodyContent, extraJs = '') {
     // Theme - centralized, persists across pages
     (function() {
       const toggle = document.getElementById('themeToggle');
-      const settingsToggle = document.getElementById('settingsThemeToggle');
       const saved = localStorage.getItem('theme');
       if (saved === 'dark') {
         document.documentElement.dataset.theme = 'dark';
@@ -1033,12 +1029,6 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       }
       applyTheme();
       if (toggle) toggle.addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-        applyTheme();
-      });
-      if (settingsToggle) settingsToggle.addEventListener('click', () => {
         const dark = document.documentElement.dataset.theme === 'dark';
         document.documentElement.dataset.theme = dark ? 'light' : 'dark';
         localStorage.setItem('theme', dark ? 'light' : 'dark');
@@ -1296,27 +1286,6 @@ app.get('/post', (req, res) => {
   `;
 
   res.send(layout('發秘密', body));
-});
-
-// ---------- Settings Page ----------
-app.get('/settings', (req, res) => {
-  const body = `
-    <div class="container">
-      <div class="content-header">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓</button>
-      </div>
-      <p class="tagline">設定選項</p>
-      <div class="settings-list">
-        <div class="settings-item">
-          <span>Dark Mode</span>
-          <button class="btn btn-outline btn-sm" id="settingsThemeToggle">Toggle</button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  res.send(layout('設定', body));
 });
 
 // ---------- Legacy /submit redirect ----------
