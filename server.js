@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -97,24 +97,25 @@ body {
   overflow-x: hidden;
 }
 
-/* ---------- Left Sidebar ---------- */
+/* ---------- Left Sidebar (auto expand on hover) ---------- */
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
   bottom: 0;
-  width: var(--sidebar-width);
+  width: var(--sidebar-min-width);
   background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   z-index: 50;
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  padding-top: 16px;
+  overflow: hidden;
 }
 
-.sidebar.minimized {
-  width: var(--sidebar-min-width);
+.sidebar:hover {
+  width: var(--sidebar-width);
+  overflow-y: auto;
 }
 
 .sidebar-header {
@@ -133,11 +134,12 @@ body {
   color: var(--primary);
   text-decoration: none;
   white-space: nowrap;
-  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.2s ease;
 }
 
-.sidebar.minimized .sidebar-header .logo {
-  display: none;
+.sidebar:hover .sidebar-header .logo {
+  opacity: 1;
 }
 
 .sidebar-nav {
@@ -158,6 +160,7 @@ body {
   font-weight: 700;
   transition: all 0.15s ease;
   white-space: nowrap;
+  opacity: 1;
 }
 
 .sidebar-item:hover {
@@ -182,32 +185,9 @@ body {
   flex-shrink: 0;
 }
 
-.sidebar.minimized .sidebar-item .label {
-  display: none;
-}
-
 .sidebar-item .label {
   font-size: 13px;
   letter-spacing: 0.02em;
-}
-
-.sidebar.minimized .sidebar-item {
-  justify-content: center;
-  padding: 12px;
-  border-radius: 10px;
-}
-
-.sidebar.minimized .sidebar-item.active {
-  background: var(--primary);
-  color: #fff;
-}
-
-.sidebar.minimized .sidebar-item:hover {
-  background: rgba(0,0,0,0.05);
-}
-
-[data-theme="dark"] .sidebar.minimized .sidebar-item:hover {
-  background: rgba(255,255,255,0.05);
 }
 
 .sidebar-footer {
@@ -241,14 +221,14 @@ body {
 
 /* ---------- Main Content ---------- */
 .main-content {
-  margin-left: var(--sidebar-width);
+  margin-left: var(--sidebar-min-width);
   transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 100vh;
   padding-bottom: 40px;
 }
 
-.sidebar.minimized ~ .main-content {
-  margin-left: var(--sidebar-min-width);
+.sidebar:hover ~ .main-content {
+  margin-left: var(--sidebar-width);
 }
 
 .container {
@@ -754,41 +734,6 @@ select:focus, input[type="text"]:focus {
   border-bottom: none;
 }
 
-.admin-link {
-  color: var(--primary);
-  text-decoration: none;
-  font-weight: 700;
-}
-
-.admin-link:hover {
-  text-decoration: underline;
-}
-
-/* ---------- Mobile Responsive ---------- */
-@media (max-width: 768px) {
-  .sidebar {
-    width: var(--sidebar-min-width);
-  }
-  
-  .sidebar .sidebar-header .logo,
-  .sidebar-item .label {
-    display: none;
-  }
-  
-  .sidebar-item {
-    justify-content: center;
-    padding: 12px;
-  }
-  
-  .main-content {
-    margin-left: var(--sidebar-min-width);
-  }
-  
-  .container {
-    padding: 20px 16px;
-  }
-}
-
 /* ---------- Admin ---------- */
 .admin-container {
   max-width: 1100px;
@@ -1272,10 +1217,6 @@ app.get('/', (req, res) => {
           <span>Dark Mode</span>
           <button class="btn btn-outline btn-sm" id="settingsThemeToggle">Toggle</button>
         </div>
-        <div class="settings-item">
-          <span>管理後台</span>
-          <a href="/admin?key=${ADMIN_KEY}" class="admin-link">Enter Admin</a>
-        </div>
       </div>
     </div>
 
@@ -1352,17 +1293,17 @@ app.get('/', (req, res) => {
       document.documentElement.dataset.theme = 'dark';
     }
 
-    // Sidebar toggle
+    // Sidebar toggle button (manual expand/collapse)
     const sidebar = document.getElementById('sidebar');
     const sidebarToggle = document.getElementById('sidebarToggle');
     let isMinimized = false;
     function toggleSidebar() {
       isMinimized = !isMinimized;
       if (isMinimized) {
-        sidebar.classList.add('minimized');
+        sidebar.style.width = 'var(--sidebar-min-width)';
         sidebarToggle.innerHTML = '<span class="icon">›</span><span class="label">展開</span>';
       } else {
-        sidebar.classList.remove('minimized');
+        sidebar.style.width = 'var(--sidebar-width)';
         sidebarToggle.innerHTML = '<span class="icon">↔</span><span class="label">縮放</span>';
       }
     }
@@ -1491,18 +1432,6 @@ app.get('/', (req, res) => {
 </body>
 </html>
   `);
-});
-
-// ---------- Search API ----------
-app.get('/api/search', (req, res) => {
-  const subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
-  const q = (req.query.q || '').toLowerCase();
-  const category = req.query.category || '';
-  let result = subs;
-  if (q) result = result.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
-  if (category) result = result.filter(s => s.category === category);
-  result.sort(sortByVotesThenTime);
-  res.json(result);
 });
 
 // ---------- Legacy /submit redirect ----------
@@ -1649,6 +1578,18 @@ app.post('/edit/:id', (req, res) => {
     writeSubmissions(subs);
   }
   res.redirect(`/admin?key=${ADMIN_KEY}`);
+});
+
+// ---------- Search API ----------
+app.get('/api/search', (req, res) => {
+  const subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
+  const q = (req.query.q || '').toLowerCase();
+  const category = req.query.category || '';
+  let result = subs;
+  if (q) result = result.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  if (category) result = result.filter(s => s.category === category);
+  result.sort(sortByVotesThenTime);
+  res.json(result);
 });
 
 // ---------- Admin Panel ----------
