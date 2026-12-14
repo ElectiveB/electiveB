@@ -1560,58 +1560,70 @@ app.get('/admin', (req, res) => {
     `;
   }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
-  const body = `
-    <div class="container" style="max-width:1200px;">
-      <div class="content-header">
-        <a class="logo" href="/">校草討伐區</a>
-        <button class="theme-toggle" id="themeToggle">🌓</button>
-      </div>
-      <div class="admin-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:60px;">ID</th>
-              <th style="width:130px;">Name</th>
-              <th>Secret</th>
-              <th style="width:260px;">Replies</th>
-              <th style="width:130px;">Category</th>
-              <th style="width:160px;">Time</th>
-              <th style="width:140px;">Status</th>
-              <th style="width:190px;">Action</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
+  res.send(`
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
+<style>${css}</style>
+<style>
+  .admin-page-container { max-width:1400px; margin:0 auto; padding:32px 20px; }
+  .admin-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; padding:16px 0; border-bottom:1px solid var(--border); }
+  .admin-header .logo { font-size:24px; font-weight:900; letter-spacing:-0.03em; color:var(--primary); text-decoration:none; }
+  .admin-header .btn-outline { margin-left:auto; }
+  .admin-title { font-size:18px; font-weight:900; color:var(--text); margin-bottom:20px; text-transform:uppercase; letter-spacing:0.05em; font-size:15px; }
+</style>
+</head>
+<body>
+  <div class="admin-page-container">
+    <div class="admin-header">
+      <a class="logo" href="/">校草討伐區</a>
+      <a class="btn btn-outline" href="/">View Secrets</a>
     </div>
-
-    <!-- Edit Modal -->
-    <div class="modal-overlay" id="editModal" style="display:none;">
-      <div class="modal">
-        <a class="close-modal" onclick="closeEditModal()">&times;</a>
-        <h3>編輯秘密</h3>
-        <form id="editForm" action="" method="POST">
-          <input type="hidden" name="id" id="editId">
-          <div class="form-group">
-            <label>Secret text</label>
-            <textarea name="opinion" id="editOpinion" required></textarea>
-          </div>
-          <div class="form-group">
-            <label>Category</label>
-            <select name="category" id="editCategory">
-              ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
-            </select>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm">Save</button>
-          </div>
-        </form>
-      </div>
+    <h2 class="admin-title">All Submissions</h2>
+    <div class="admin-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:60px;">ID</th>
+            <th style="width:130px;">Name</th>
+            <th>Secret</th>
+            <th style="width:260px;">Replies</th>
+            <th style="width:130px;">Category</th>
+            <th style="width:160px;">Time</th>
+            <th style="width:140px;">Status</th>
+            <th style="width:190px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
     </div>
-  `;
+  </div>
 
-  res.send(layout('校草討伐區 管理', body, `
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal" style="display:none;">
+    <div class="modal">
+      <a class="close-modal" onclick="closeEditModal()">&times;</a>
+      <h3>編輯秘密</h3>
+      <form id="editForm" action="" method="POST">
+        <input type="hidden" name="id" id="editId">
+        <div class="form-group">
+          <label>Secret text</label>
+          <textarea name="opinion" id="editOpinion" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" id="editCategory">
+            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
     function togglePost(id) {
       fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
     }
@@ -1640,16 +1652,10 @@ app.get('/admin', (req, res) => {
       ta.innerHTML = str;
       return ta.value;
     }
-    function applyFilters() {
-      const cat = document.getElementById('categoryFilter').value;
-      const q = document.getElementById('searchFilter').value;
-      const url = new URL(window.location);
-      if (cat) url.searchParams.set('category', cat); else url.searchParams.delete('category');
-      if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
-      window.location.href = url.toString();
-    }
     window.onclick = (e) => { if (e.target === document.getElementById('editModal')) closeEditModal(); };
-  `));
+  </script>
+</body></html>
+  `);
 });
 
 app.listen(PORT, () => {
