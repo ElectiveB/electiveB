@@ -273,49 +273,7 @@ body {
   font-size: 13px;
 }
 
-/* ---------- Filters (Home page only - no search input) ---------- */
-.filters {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-  background: var(--surface);
-  padding: 18px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-}
-
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.filter-group label {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-
-select, input[type="text"] {
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 13px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-select:focus, input[type="text"]:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
-}
-
-/* ---------- Posts ---------- */
+/* ---------- Posts (Home - NO filters/search) ---------- */
 .section-title {
   font-size: 18px;
   font-weight: 900;
@@ -944,20 +902,34 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   </div>
 
   <script>
-    // Theme
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-      localStorage.setItem('theme', dark ? 'light' : 'dark');
-    });
-    document.getElementById('settingsThemeToggle')?.addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-      localStorage.setItem('theme', dark ? 'light' : 'dark');
-    });
-    if (localStorage.getItem('theme') === 'dark') {
-      document.documentElement.dataset.theme = 'dark';
-    }
+    // Theme - centralized, persists across pages
+    (function() {
+      const toggle = document.getElementById('themeToggle');
+      const settingsToggle = document.getElementById('settingsThemeToggle');
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      } else {
+        document.documentElement.dataset.theme = 'light';
+      }
+      function applyTheme() {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        if (toggle) toggle.textContent = dark ? '🌙' : '🌞';
+      }
+      applyTheme();
+      if (toggle) toggle.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+        localStorage.setItem('theme', dark ? 'light' : 'dark');
+        applyTheme();
+      });
+      if (settingsToggle) settingsToggle.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+        localStorage.setItem('theme', dark ? 'light' : 'dark');
+        applyTheme();
+      });
+    })();
 
     // Sidebar toggle button (manual expand/collapse)
     const sidebar = document.getElementById('sidebar');
@@ -1022,13 +994,11 @@ function locationPath() {
   return '/';
 }
 
-// ---------- Home Page (student submissions only, no search input) ----------
+// ---------- Home Page (student submissions only, NO filters/search) ----------
 app.get('/', (req, res) => {
   const subs = readSubmissions();
-  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
   const allTags = [...new Set(subs.flatMap(s => s.tags || []))];
 
-  const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
   const approvedSubs = subs.filter(s => !s.deleted && s.approved === true);
@@ -1047,36 +1017,9 @@ app.get('/', (req, res) => {
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
       <p class="tagline">匿名發表你的秘密。</p>
-      <div class="filters">
-        <div class="filter-group">
-          <label>Category</label>
-          <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
-        </div>
-        <div class="filter-group">
-          <label>Tag</label>
-          <select id="tagFilter"><option value="">All</option>${tagOptions}</select>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
-      </div>
       <h2 class="section-title">所有秘密</h2>
       <div class="posts-list" id="postsList">${postsHtml}</div>
     </div>
-
-    <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      function applyFilters() {
-        const cat = document.getElementById('categoryFilter').value;
-        const tag = document.getElementById('tagFilter').value;
-        const url = new URL(window.location);
-        if (cat) url.searchParams.set('category', cat); else url.searchParams.delete('category');
-        if (tag) url.searchParams.set('tag', tag); else url.searchParams.delete('tag');
-        window.location.href = url.toString();
-      }
-    </script>
   `;
 
   res.send(layout('校草討伐區', body));
@@ -1119,13 +1062,6 @@ app.get('/categories', (req, res) => {
     </div>
 
     <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-
       async function loadSearchResults() {
         const keyword = document.getElementById('searchKeyword')?.value || '';
         const category = document.getElementById('searchCategoryFilter')?.value || '';
@@ -1186,46 +1122,39 @@ app.get('/categories', (req, res) => {
   res.send(layout('分類', body));
 });
 
-// ---------- Post Page (shows compose form directly) ----------
+// ---------- Post Page (polished rounded compose form) ----------
 app.get('/post', (req, res) => {
   const body = `
-    <div class="container" style="max-width:600px;">
+    <div class="container" style="max-width:520px;">
       <div class="content-header">
         <a class="logo" href="/">校草討伐區</a>
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
       <p class="tagline">匿名發表你的秘密</p>
-      <form class="card" id="composeForm" action="/submit" method="POST">
-        <div>
-          <label>Category</label>
-          <select name="category" required>
-            <option value="General">General</option>
-            <option value="School Facilities">School Facilities</option>
-            <option value="Teachers">Teachers</option>
-            <option value="Cafeteria">Cafeteria</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div>
-          <label>What's on your mind?</label>
-          <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
-        </div>
-        <div>
-          <label>Tags (comma-separated)</label>
-          <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
-        </div>
-        <button class="btn btn-primary" type="submit" style="width:100%;">發表秘密</button>
-      </form>
+      <div class="card" style="padding:0;">
+        <form id="composeForm" action="/submit" method="POST" style="padding:28px;">
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;">
+            <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px;">Category</label>
+            <select name="category" required style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--bg);color:var(--text);">
+              <option value="General">General</option>
+              <option value="School Facilities">School Facilities</option>
+              <option value="Teachers">Teachers</option>
+              <option value="Cafeteria">Cafeteria</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div style="margin-bottom:18px;">
+            <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">What's on your mind?</label>
+            <textarea name="opinion" rows="4" required placeholder="Share your secret..." style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
+          </div>
+          <div style="margin-bottom:24px;">
+            <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">Tags (comma-separated)</label>
+            <input type="text" name="tags" placeholder="urgent, suggestion, complaint" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--bg);color:var(--text);">
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%;padding:14px;font-size:15px;font-weight:900;">發表秘密</button>
+        </form>
+      </div>
     </div>
-
-    <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    </script>
   `;
 
   res.send(layout('發秘密', body));
@@ -1247,20 +1176,6 @@ app.get('/settings', (req, res) => {
         </div>
       </div>
     </div>
-
-    <script>
-      document.getElementById('themeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      document.getElementById('settingsThemeToggle').addEventListener('click', () => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-        localStorage.setItem('theme', dark ? 'light' : 'dark');
-      });
-      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    </script>
   `;
 
   res.send(layout('設定', body));
