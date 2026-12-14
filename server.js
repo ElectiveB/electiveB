@@ -9,6 +9,7 @@ const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(express.static(__dirname));
 
 // ---------- Data ----------
 if (!fs.existsSync(DATA_FILE)) {
