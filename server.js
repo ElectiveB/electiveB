@@ -128,18 +128,36 @@ body {
 }
 
 .sidebar-header .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.logo-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.logo-text {
   font-size: 18px;
   font-weight: 900;
   letter-spacing: -0.02em;
   color: var(--primary);
-  text-decoration: none;
   white-space: nowrap;
   opacity: 1;
   transition: opacity 0.2s ease;
 }
 
-.sidebar:hover .sidebar-header .logo {
+.sidebar:hover .sidebar-header .logo-text {
   opacity: 1;
+}
+
+.sidebar:not(:hover) .logo-text {
+  display: none;
 }
 
 .sidebar:not(:hover) .sidebar-item .label {
@@ -988,7 +1006,10 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   <!-- Sidebar -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <a class="logo" href="/">校草討伐區</a>
+      <a class="logo" href="/">
+        <img src="/logo.png" alt="Logo" class="logo-img">
+        <span class="logo-text">校草討伐區</span>
+      </a>
     </div>
     <nav class="sidebar-nav">
       <a class="sidebar-item ${locationPath() === '/' ? 'active' : ''}" href="/">
