@@ -408,6 +408,16 @@ body {
   margin-bottom: 18px;
   white-space: pre-wrap;
   line-height: 1.8;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.reply-text {
+  color: var(--text);
+  white-space: pre-wrap;
+  line-height: 1.6;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .post-tags {
@@ -1551,30 +1561,11 @@ app.get('/admin', (req, res) => {
   }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
   const body = `
-    <div class="container">
+    <div class="container" style="max-width:1200px;">
       <div class="content-header">
         <a class="logo" href="/">校草討伐區</a>
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
-      <p class="tagline">Admin Panel</p>
-      <div class="meta-row">
-        <div class="stat-card"><span class="value">${total}</span><span class="label">Total</span></div>
-        <div class="stat-card"><span class="value" style="color:var(--success)">${approvedCount}</span><span class="label">Approved</span></div>
-        <div class="stat-card"><span class="value" style="color:var(--warning)">${pendingCount}</span><span class="label">Pending</span></div>
-        <div class="stat-card"><span class="value" style="color:var(--downvote)">${deletedCount}</span><span class="label">Deleted</span></div>
-      </div>
-      <div class="filters" style="margin-bottom:24px;">
-        <div class="filter-group">
-          <label>Category</label>
-          <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
-        </div>
-        <div class="filter-group" style="flex:1;">
-          <label>Search</label>
-          <input type="text" id="searchFilter" placeholder="Search...">
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
-      </div>
-      <h2 class="section-title">All Secrets</h2>
       <div class="admin-table-wrap">
         <table>
           <thead>
