@@ -1007,7 +1007,7 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <a class="logo" href="/">
-        <img src="/logo.png" alt="Logo" class="logo-img">
+        <img src="/logo.jpg" alt="Logo" class="logo-img">
         <span class="logo-text">校草討伐區</span>
       </a>
     </div>
