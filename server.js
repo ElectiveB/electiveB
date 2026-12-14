@@ -771,6 +771,77 @@ body {
 
 .toast.success { background: var(--upvote); }
 .toast.error { background: var(--downvote); }
+
+select, input[type="text"] {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  transition: all 0.15s ease;
+}
+
+select:focus, input[type="text"]:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
+}
+
+/* ---------- Search page ---------- */
+.search-section {
+  margin-bottom: 32px;
+}
+
+.search-section h3 {
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.search-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  padding: 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.search-filters .filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-filters .filter-group label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.search-filters .filter-group input,
+.search-filters .filter-group select {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-results-title {
+  font-size: 16px;
+  font-weight: 900;
+  margin-top: 24px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
 `;
 
 // ---------- Render Nested Reply ----------
@@ -1043,10 +1114,14 @@ app.get('/categories', (req, res) => {
       <p class="tagline">分類與搜尋</p>
       <div class="category-grid">${categoryItems}</div>
 
-      <div style="margin-top:32px;">
-        <h3 style="font-size:16px;font-weight:900;margin-bottom:12px;color:var(--text);">搜尋秘密</h3>
-        <div class="filters">
-          <div class="filter-group" style="flex:1;">
+      <div class="search-section">
+        <div class="content-header">
+          <a class="logo" href="/">校草討伐區</a>
+          <button class="theme-toggle" id="themeToggle">🌓</button>
+        </div>
+        <h3 class="search-section-title">搜尋秘密</h3>
+        <div class="search-filters">
+          <div class="filter-group">
             <label>Keyword</label>
             <input type="text" id="searchKeyword" placeholder="Search secrets...">
           </div>
@@ -1057,7 +1132,7 @@ app.get('/categories', (req, res) => {
           <button class="btn btn-primary btn-sm" onclick="applySearchFilters()">Search</button>
         </div>
       </div>
-      <h3 style="font-size:16px;font-weight:900;margin-top:24px;margin-bottom:12px;color:var(--text);">搜尋結果</h3>
+      <h3 class="search-results-title">搜尋結果</h3>
       <div class="posts-list" id="searchPostsList"></div>
     </div>
 
