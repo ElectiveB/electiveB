@@ -1481,27 +1481,27 @@ app.get('/api/search', (req, res) => {
   res.json(result);
 });
 
-// ---------- Admin Panel ----------
+// ---------- Admin Login Page ----------
 app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
-    return res.send(`
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
-<style>${css}</style></head>
-<body>
-  <div class="login-wrap">
-    <div class="login-card">
-      <h2>Admin Access</h2>
-      <p class="warn">Enter the admin key to manage submissions</p>
-      <form method="GET" action="/admin">
-        <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
-        <button type="submit">Enter</button>
-      </form>
-      <div style="margin-top:24px;"><a class="back-link" href="/">返回首頁</a></div>
-    </div>
-  </div>
-</body></html>
-    `);
+    const body = `
+      <div class="container" style="max-width:400px;">
+        <div class="content-header">
+          <a class="logo" href="/">校草討伐區</a>
+          <button class="theme-toggle" id="themeToggle">🌓</button>
+        </div>
+        <div class="login-card">
+          <h2>Admin Access</h2>
+          <p class="warn">Enter the admin key to manage submissions</p>
+          <form method="GET" action="/admin">
+            <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
+            <button type="submit">Enter</button>
+          </form>
+          <div style="margin-top:24px;"><a class="back-link" href="/">返回首頁</a></div>
+        </div>
+      </div>
+    `;
+    res.send(layout('校草討伐區 管理', body));
     return;
   }
 
@@ -1550,91 +1550,77 @@ app.get('/admin', (req, res) => {
     `;
   }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
-  res.send(`
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
-<style>${css}</style></head>
-<body>
-  <div class="admin-container container">
-    <header>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">校草討伐區</div>
+  const body = `
+    <div class="container">
+      <div class="content-header">
+        <a class="logo" href="/">校草討伐區</a>
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
-      <a class="btn btn-outline" href="/">View Secrets</a>
-    </header>
-
-    <div class="meta-row">
-      <div class="stat-card"><span class="value">${total}</span><span class="label">Total</span></div>
-      <div class="stat-card"><span class="value" style="color:var(--success)">${approvedCount}</span><span class="label">Approved</span></div>
-      <div class="stat-card"><span class="value" style="color:var(--warning)">${pendingCount}</span><span class="label">Pending</span></div>
-      <div class="stat-card"><span class="value" style="color:var(--downvote)">${deletedCount}</span><span class="label">Deleted</span></div>
-    </div>
-
-    <div class="filters" style="margin-bottom:24px;">
-      <div class="filter-group">
-        <label>Category</label>
-        <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
+      <p class="tagline">Admin Panel</p>
+      <div class="meta-row">
+        <div class="stat-card"><span class="value">${total}</span><span class="label">Total</span></div>
+        <div class="stat-card"><span class="value" style="color:var(--success)">${approvedCount}</span><span class="label">Approved</span></div>
+        <div class="stat-card"><span class="value" style="color:var(--warning)">${pendingCount}</span><span class="label">Pending</span></div>
+        <div class="stat-card"><span class="value" style="color:var(--downvote)">${deletedCount}</span><span class="label">Deleted</span></div>
       </div>
-      <div class="filter-group" style="flex:1;">
-        <label>Search</label>
-        <input type="text" id="searchFilter" placeholder="Search...">
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
-    </div>
-
-    <div class="admin-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:60px;">ID</th>
-            <th style="width:130px;">Name</th>
-            <th>Secret</th>
-            <th style="width:260px;">Replies</th>
-            <th style="width:130px;">Category</th>
-            <th style="width:160px;">Time</th>
-            <th style="width:140px;">Status</th>
-            <th style="width:190px;">Action</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Edit Modal -->
-  <div class="modal-overlay" id="editModal" style="display:none;">
-    <div class="modal">
-      <a class="close-modal" onclick="closeEditModal()">&times;</a>
-      <h3>編輯秘密</h3>
-      <form id="editForm" action="" method="POST">
-        <input type="hidden" name="id" id="editId">
-        <div class="form-group">
-          <label>Secret text</label>
-          <textarea name="opinion" id="editOpinion" required></textarea>
-        </div>
-        <div class="form-group">
+      <div class="filters" style="margin-bottom:24px;">
+        <div class="filter-group">
           <label>Category</label>
-          <select name="category" id="editCategory">
-            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
-          </select>
+          <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
         </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        <div class="filter-group" style="flex:1;">
+          <label>Search</label>
+          <input type="text" id="searchFilter" placeholder="Search...">
         </div>
-      </form>
+        <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
+      </div>
+      <h2 class="section-title">All Secrets</h2>
+      <div class="admin-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:60px;">ID</th>
+              <th style="width:130px;">Name</th>
+              <th>Secret</th>
+              <th style="width:260px;">Replies</th>
+              <th style="width:130px;">Category</th>
+              <th style="width:160px;">Time</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:190px;">Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
     </div>
-  </div>
 
-  <script>
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-      localStorage.setItem('theme', dark ? 'light' : 'dark');
-    });
-    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="editModal" style="display:none;">
+      <div class="modal">
+        <a class="close-modal" onclick="closeEditModal()">&times;</a>
+        <h3>編輯秘密</h3>
+        <form id="editForm" action="" method="POST">
+          <input type="hidden" name="id" id="editId">
+          <div class="form-group">
+            <label>Secret text</label>
+            <textarea name="opinion" id="editOpinion" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" id="editCategory">
+              ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
 
+  res.send(layout('校草討伐區 管理', body, `
     function togglePost(id) {
       fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
     }
@@ -1672,9 +1658,7 @@ app.get('/admin', (req, res) => {
       window.location.href = url.toString();
     }
     window.onclick = (e) => { if (e.target === document.getElementById('editModal')) closeEditModal(); };
-  </script>
-</body></html>
-  `);
+  `));
 });
 
 app.listen(PORT, () => {
