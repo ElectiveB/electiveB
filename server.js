@@ -1143,10 +1143,9 @@ app.get('/', (req, res) => {
 // ---------- Categories + Search Page ----------
 app.get('/categories', (req, res) => {
   const subs = readSubmissions();
-  const categoryItems = ['全部', '綜合', '校園設施', '師生關係', '食堂', '其他']
-    .map(c => `<a href="/?category=${encodeURIComponent(c)}" class="category-item"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
-
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+  const categoryItems = allCategories.map(c => `<a href="/?category=${encodeURIComponent(c)}" class="category-item"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
+
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   // Collect newest 8 tags
@@ -1263,6 +1262,10 @@ app.get('/categories', (req, res) => {
 
 // ---------- Post Page (polished rounded compose form) ----------
 app.get('/post', (req, res) => {
+  const subs = readSubmissions();
+  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+  const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>';
+
   const body = `
     <div class="container" style="max-width:520px;">
       <div class="content-header">
@@ -1275,11 +1278,7 @@ app.get('/post', (req, res) => {
           <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px;">Category</label>
             <select name="category" required style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--bg);color:var(--text);">
-              <option value="General">General</option>
-              <option value="School Facilities">School Facilities</option>
-              <option value="Teachers">Teachers</option>
-              <option value="Cafeteria">Cafeteria</option>
-              <option value="Other">Other</option>
+              ${categoryOptions}
             </select>
           </div>
           <div style="margin-bottom:18px;">
@@ -1613,11 +1612,7 @@ app.get('/admin', (req, res) => {
         <div class="form-group">
           <label>Category</label>
           <select name="category" id="editCategory">
-            <option value="General">General</option>
-            <option value="School Facilities">School Facilities</option>
-            <option value="Teachers">Teachers</option>
-            <option value="Cafeteria">Cafeteria</option>
-            <option value="Other">Other</option>
+            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
           </select>
         </div>
         <div class="modal-actions">
