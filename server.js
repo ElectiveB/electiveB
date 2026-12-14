@@ -53,34 +53,33 @@ const css = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --ink: #0f172a;
-  --muted: #64748b;
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --accent: #0ea5e9;
-  --success: #22c55e;
+  --bg: #ffffff;
+  --surface: #f7f7f7;
+  --card: #ffffff;
+  --text: #000000;
+  --muted: #666666;
+  --border: #cccccc;
+  --primary: #000000;
+  --accent: #cccccc;
+  --upvote: #dc2626;
+  --downvote: #b91c1c;
+  --success: #dc2626;
   --warning: #f59e0b;
-  --danger: #ef4444;
-  --radius: 16px;
-  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
-  --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 [data-theme="dark"] {
-  --ink: #f8fafc;
-  --muted: #94a3b8;
-  --bg: #020617;
-  --surface: #0f172a;
-  --border: #1e293b;
-  --primary: #818cf8;
-  --primary-hover: #a5b4fc;
-  --accent: #38bdf8;
-  --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.3);
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --bg: #000000;
+  --surface: #111111;
+  --card: #0a0a0a;
+  --text: #ffffff;
+  --muted: #888888;
+  --border: #333333;
+  --primary: #ffffff;
+  --accent: #444444;
 }
 
 html {
@@ -90,13 +89,13 @@ html {
 body {
   font-family: var(--font);
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 .container {
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 40px 20px;
 }
@@ -109,23 +108,25 @@ header {
   margin-bottom: 32px;
   flex-wrap: wrap;
   gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
 }
 
 .logo {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
   color: var(--primary);
   text-decoration: none;
 }
 
 .logo span {
-  color: var(--ink);
+  color: var(--muted);
 }
 
 .tagline {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   margin-bottom: 8px;
 }
 
@@ -139,43 +140,34 @@ header {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   border: 1px solid var(--border);
   border-radius: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  color: var(--ink);
-  background: var(--surface);
+  color: var(--text);
+  background: var(--card);
   transition: all 0.15s ease;
 }
 
 .btn:hover {
   border-color: var(--primary);
-  color: var(--primary);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
-}
-
-.btn-primary {
   background: var(--primary);
   color: #fff;
-  border-color: var(--primary);
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-hover);
 }
 
 .btn-outline {
-  background: var(--surface);
+  background: var(--card);
   color: var(--primary);
 }
 
 .btn-outline:hover {
-  background: #eff6ff;
+  background: var(--primary);
+  color: #fff;
 }
 
 .btn-sm {
@@ -184,33 +176,23 @@ header {
 }
 
 .btn-danger {
-  background: var(--danger);
+  background: var(--downvote);
   color: #fff;
-  border-color: var(--danger);
+  border-color: var(--downvote);
 }
 
 .btn-danger:hover {
-  background: #dc2626;
+  background: #7f1d1d;
 }
 
 .btn-success {
-  background: var(--success);
+  background: var(--upvote);
   color: #fff;
-  border-color: var(--success);
+  border-color: var(--upvote);
 }
 
 .btn-success:hover {
-  background: #16a34a;
-}
-
-.btn-warning {
-  background: var(--warning);
-  color: #fff;
-  border-color: var(--warning);
-}
-
-.btn-warning:hover {
-  background: #d97706;
+  background: #b91c1c;
 }
 
 .btn-ghost {
@@ -220,8 +202,8 @@ header {
 }
 
 .btn-ghost:hover {
-  background: rgba(0,0,0,0.04);
-  color: var(--ink);
+  background: rgba(0,0,0,0.05);
+  color: var(--text);
 }
 
 [data-theme="dark"] .btn-ghost:hover {
@@ -229,9 +211,9 @@ header {
 }
 
 .theme-toggle {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--border);
-  color: var(--ink);
+  color: var(--text);
   padding: 8px 14px;
   border-radius: 10px;
   cursor: pointer;
@@ -251,7 +233,7 @@ header {
   padding: 18px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
 }
 
 .filter-group {
@@ -262,10 +244,10 @@ header {
 
 .filter-group label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
 }
 
 select, input[type="text"] {
@@ -274,22 +256,22 @@ select, input[type="text"] {
   border-radius: 10px;
   font-size: 13px;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
 }
 
 select:focus, input[type="text"]:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
 }
 
 /* ---------- Submission Form ---------- */
 form.card {
-  background: var(--surface);
+  background: var(--card);
   padding: 28px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
   margin-bottom: 40px;
   display: grid;
   grid-template-columns: 1fr;
@@ -302,18 +284,18 @@ form.card {
   }
 }
 
-form.card > div:nth-child(4),
-form.card > div:nth-child(3) {
+form.card > div:nth-child(3),
+form.card > div:nth-child(4) {
   grid-column: 1 / -1;
 }
 
 label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--muted);
   margin-bottom: 6px;
   display: block;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 
 input, textarea, select {
@@ -323,13 +305,13 @@ input, textarea, select {
   border-radius: 10px;
   font-size: 14px;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
 }
 
 input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
 }
 
 textarea {
@@ -340,10 +322,12 @@ textarea {
 /* ---------- Posts ---------- */
 .section-title {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 900;
   margin-bottom: 20px;
-  color: var(--ink);
+  color: var(--text);
   letter-spacing: -0.01em;
+  text-transform: uppercase;
+  font-size: 16px;
 }
 
 .posts-list {
@@ -353,28 +337,28 @@ textarea {
 }
 
 .post {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 22px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
   position: relative;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .post:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow);
-  border-color: rgba(79, 70, 229, 0.2);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--accent);
 }
 
 .post.pinned {
   border-left: 4px solid var(--warning);
-  background: linear-gradient(135deg, #fdfafa 0%, #fffbeb 100%);
+  background: linear-gradient(135deg, #fdfdfd 0%, #f0f0f0 100%);
 }
 
 [data-theme="dark"] .post.pinned {
-  background: linear-gradient(135deg, #1e1b4b 0%, #1c1917 100%);
+  background: linear-gradient(135deg, #141414 0%, #0a0a0a 100%);
 }
 
 .post.pending {
@@ -382,12 +366,12 @@ textarea {
 }
 
 .post.approved {
-  border-left: 4px solid var(--success);
+  border-left: 4px solid var(--upvote);
 }
 
 .post.hidden {
   opacity: 0.65;
-  border-left: 4px solid var(--danger);
+  border-left: 4px solid #999999;
 }
 
 .post-header {
@@ -401,19 +385,19 @@ textarea {
 
 .post-category {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   padding: 3px 8px;
   border-radius: 8px;
-  background: rgba(233, 236, 239, 0.6);
+  background: rgba(0,0,0,0.05);
   color: var(--muted);
   border: 1px solid var(--border);
 }
 
 [data-theme="dark"] .post-category {
-  background: rgba(30, 41, 59, 0.6);
-  color: #94a3b8;
+  background: rgba(255,255,255,0.05);
+  color: #888888;
 }
 
 .post-category.urgent { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
@@ -423,13 +407,17 @@ textarea {
 
 .pin-badge {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 900;
   background: var(--warning);
-  color: #fff;
+  color: #000;
   padding: 3px 8px;
   border-radius: 8px;
   margin-left: 8px;
   letter-spacing: 0.08em;
+}
+
+[data-theme="dark"] .pin-badge {
+  color: #000;
 }
 
 .post-time {
@@ -439,15 +427,15 @@ textarea {
 }
 
 .post-text {
-  font-size: 15px;
-  color: var(--ink);
-  margin-bottom: 14px;
+  font-size: 16px;
+  color: var(--text);
+  margin-bottom: 16px;
   white-space: pre-wrap;
   line-height: 1.7;
 }
 
 .post-tags {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -457,14 +445,14 @@ textarea {
   font-size: 10px;
   padding: 3px 8px;
   border-radius: 8px;
-  background: #f1f5f9;
+  background: #f1f1f1;
   color: var(--muted);
   border: 1px solid var(--border);
 }
 
 [data-theme="dark"] .tag {
-  background: #1e293b;
-  color: #94a3b8;
+  background: #1a1a1a;
+  color: #888888;
 }
 
 .post-meta {
@@ -474,11 +462,11 @@ textarea {
   font-size: 12px;
   color: var(--muted);
   border-top: 1px solid var(--border);
-  padding-top: 12px;
+  padding-top: 14px;
   flex-wrap: wrap;
 }
 
-/* ---------- Voting ---------- */
+/* ---------- Voting (Black White Red) ---------- */
 .vote-group {
   display: flex;
   align-items: center;
@@ -487,68 +475,59 @@ textarea {
 
 .vote-btn {
   background: none;
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   color: var(--muted);
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.15s ease;
+  font-weight: 900;
 }
 
 .vote-btn:hover {
-  background: #f8fafc;
-  color: var(--ink);
   border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(0,0,0,0.05);
 }
 
 [data-theme="dark"] .vote-btn:hover {
-  background: #1e293b;
-  color: var(--ink);
+  background: rgba(255,255,255,0.05);
 }
 
+/* Upvote active = bright red */
 .vote-btn.up-active {
-  background: #dcfce7;
-  color: var(--success);
-  border-color: var(--success);
+  background: var(--upvote);
+  color: #fff;
+  border-color: var(--upvote);
 }
 
 .vote-btn.up-active:hover {
-  background: #bbf7d0;
+  background: #b91c1c;
 }
 
-[data-theme="dark"] .vote-btn.up-active {
-  background: #14532d;
-  color: #4ade80;
-  border-color: #4ade80;
-}
-
+/* Downvote active = dark red */
 .vote-btn.down-active {
-  background: #fee2e2;
-  color: var(--danger);
-  border-color: var(--danger);
+  background: var(--downvote);
+  color: #fff;
+  border-color: var(--downvote);
 }
 
 .vote-btn.down-active:hover {
-  background: #fecaca;
-}
-
-[data-theme="dark"] .vote-btn.down-active {
   background: #7f1d1d;
-  color: #f87171;
-  border-color: #f87171;
 }
 
 .vote-count {
-  font-weight: 800;
+  font-weight: 900;
   min-width: 26px;
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  font-size: 14px;
 }
 
 .admin-actions {
@@ -565,7 +544,7 @@ textarea {
 }
 
 .reply {
-  background: #f8fafc;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 14px 16px;
@@ -575,8 +554,8 @@ textarea {
 }
 
 [data-theme="dark"] .reply {
-  background: #1e293b;
-  border-color: #334155;
+  background: #0d0d0d;
+  border-color: #333333;
 }
 
 .reply.nested {
@@ -593,14 +572,21 @@ textarea {
 }
 
 .reply-text {
-  color: var(--ink);
+  color: var(--text);
   white-space: pre-wrap;
 }
 
 .empty-state {
   text-align: center;
-  padding: 60px 24px;
+  padding: 80px 24px;
   color: var(--muted);
+}
+
+.empty-state p {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text);
 }
 
 /* ---------- Admin ---------- */
@@ -609,11 +595,11 @@ textarea {
 }
 
 .admin-table-wrap {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
   margin-top: 24px;
 }
 
@@ -630,17 +616,17 @@ th, td {
 }
 
 th {
-  background: #f8fafc;
-  font-weight: 700;
+  background: var(--surface);
+  font-weight: 900;
   color: var(--muted);
   text-transform: uppercase;
   font-size: 10px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 [data-theme="dark"] th {
-  background: #1e293b;
-  color: #94a3b8;
+  background: #111111;
+  color: #888888;
 }
 
 tbody tr:last-child td {
@@ -648,11 +634,11 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-  background: #f8fafc;
+  background: var(--surface);
 }
 
 [data-theme="dark"] tbody tr:hover {
-  background: #1e293b;
+  background: #0d0d0d;
 }
 
 td.opinion {
@@ -671,7 +657,7 @@ td.replies {
   padding: 3px 10px;
   border-radius: 20px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -679,8 +665,12 @@ td.replies {
 .badge-approved { background: #dcfce7; color: #166534; }
 .badge-pending { background: #fef3c7; color: #92400e; }
 .badge-hidden { background: #fee2e2; color: #991b1b; }
-.badge-deleted { background: #e2e8f0; color: #64748b; text-decoration: line-through; }
-.badge-pinned { background: var(--warning); color: #fff; }
+.badge-deleted { background: #e2e8f0; color: #666666; text-decoration: line-through; }
+.badge-pinned { background: var(--warning); color: #000; }
+
+[data-theme="dark"] .badge-pinned {
+  color: #000;
+}
 
 .meta-row {
   display: flex;
@@ -698,13 +688,13 @@ td.replies {
   padding: 18px 20px;
   min-width: 130px;
   text-align: center;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
 }
 
 .stat-card .value {
   font-size: 26px;
-  font-weight: 800;
-  color: var(--ink);
+  font-weight: 900;
+  color: var(--text);
   display: block;
   line-height: 1;
 }
@@ -727,7 +717,7 @@ td.replies {
 }
 
 .login-card {
-  background: var(--surface);
+  background: var(--card);
   padding: 40px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -739,7 +729,9 @@ td.replies {
 .login-card h2 {
   margin-bottom: 12px;
   font-size: 22px;
-  color: var(--ink);
+  color: var(--text);
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 .login-card p.warn {
@@ -756,7 +748,7 @@ td.replies {
   border-radius: 10px;
   font-size: 14px;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
 }
 
 .login-card button {
@@ -766,13 +758,15 @@ td.replies {
   color: #fff;
   border: none;
   border-radius: 10px;
-  font-weight: 700;
+  font-weight: 900;
   font-size: 15px;
   cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .login-card button:hover {
-  background: var(--primary-hover);
+  opacity: 0.9;
 }
 
 .back-link {
@@ -781,6 +775,7 @@ td.replies {
   font-size: 13px;
   color: var(--primary);
   text-decoration: none;
+  font-weight: 700;
 }
 
 .back-link:hover {
@@ -791,7 +786,7 @@ td.replies {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.35);
+  background: rgba(0,0,0,0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -800,7 +795,7 @@ td.replies {
 }
 
 .modal {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 28px;
@@ -808,13 +803,15 @@ td.replies {
   max-width: 520px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-hover);
 }
 
 .modal h3 {
   margin-bottom: 16px;
   font-size: 18px;
-  color: var(--ink);
+  color: var(--text);
+  font-weight: 900;
+  letter-spacing: -0.01em;
 }
 
 .modal .form-group {
@@ -824,10 +821,10 @@ td.replies {
 .modal label {
   display: block;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 900;
   color: var(--muted);
   margin-bottom: 6px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 
 .modal textarea, .modal input[type="text"] {
@@ -838,7 +835,7 @@ td.replies {
   border-radius: 10px;
   font-size: 14px;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
 }
 
 .modal-actions {
@@ -866,14 +863,14 @@ td.replies {
   border-radius: 10px;
   color: #fff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: var(--shadow);
   z-index: 100;
   display: none;
 }
 
-.toast.success { background: var(--success); }
-.toast.error { background: var(--danger); }
+.toast.success { background: var(--upvote); }
+.toast.error { background: var(--downvote); }
 `;
 
 // ---------- Render Nested Reply ----------
@@ -938,7 +935,7 @@ function renderPostCard(s, isAdmin = false) {
   <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
     <div class="post-header">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span class="post-anonymous" style="font-weight:800;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
+        <span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
         <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
         ${pinBadge}
         ${statusBadge}
@@ -985,7 +982,7 @@ app.get('/', (req, res) => {
 
   const postsHtml = subs.length
     ? subs.map(s => renderPostCard(s, false)).join('')
-    : '<div class="empty-state">No secrets shared yet. Be the first.</div>';
+    : '<div class="empty-state"><p>No secrets yet.</p><p style="font-size:14px;font-weight:400;">Be the first to share.</p></div>';
 
   res.send(`
 <!DOCTYPE html>
@@ -993,15 +990,15 @@ app.get('/', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Secrets</title>
+  <title>校草討伐區</title>
   <style>${css}</style>
 </head>
 <body>
   <div class="container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <a class="logo" href="/">Secrets</a>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
+        <a class="logo" href="/">校草討伐區</a>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
       </div>
       <div class="nav-links">
         <a href="/submit" class="btn btn-primary">✨ Share a Secret</a>
@@ -1025,7 +1022,7 @@ app.get('/', (req, res) => {
       <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
     </div>
 
-    <h2 class="section-title">Shared Secrets</h2>
+    <h2 class="section-title">所有秘密</h2>
     <div class="posts-list" id="postsList">${postsHtml}</div>
   </div>
 
@@ -1106,8 +1103,8 @@ app.get('/submit', (req, res) => {
   <div class="container" style="max-width:600px;">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <a class="logo" href="/">Secrets</a>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
+        <a class="logo" href="/">校草討伐區</a>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
       </div>
       <a href="/" class="btn btn-outline">← Back</a>
     </header>
@@ -1176,7 +1173,7 @@ app.post('/submit', (req, res) => {
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:28px;margin-bottom:14px;">✨</div>
 <h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
-<a href="/" class="btn btn-primary" style="margin-top:16px;">View Secrets</a></div></div></body></html>
+<a href="/" class="btn btn-primary" style="margin-top:16px;">返回首頁</a></div></div></body></html>
   `);
 });
 
@@ -1295,7 +1292,7 @@ app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secrets Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 Admin</title>
 <style>${css}</style></head>
 <body>
   <div class="login-wrap">
@@ -1361,23 +1358,23 @@ app.get('/admin', (req, res) => {
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secrets Admin</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 Admin</title>
 <style>${css}</style></head>
 <body>
   <div class="admin-container container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Secrets</div>
-        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
+        <div class="logo">校草討伐區</div>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark</button>
       </div>
-      <a class="btn btn-outline" href="/">View Secrets</a>
+      <a class="btn btn-outline" href="/">View 校草討伐區</a>
     </header>
 
     <div class="meta-row">
       <div class="stat-card"><span class="value">${total}</span><span class="label">Total</span></div>
       <div class="stat-card"><span class="value" style="color:var(--success)">${approvedCount}</span><span class="label">Approved</span></div>
       <div class="stat-card"><span class="value" style="color:var(--warning)">${pendingCount}</span><span class="label">Pending</span></div>
-      <div class="stat-card"><span class="value" style="color:var(--danger)">${deletedCount}</span><span class="label">Deleted</span></div>
+      <div class="stat-card"><span class="value" style="color:var(--downvote)">${deletedCount}</span><span class="label">Deleted</span></div>
     </div>
 
     <div class="filters" style="margin-bottom:24px;">
@@ -1492,7 +1489,7 @@ app.get('/admin', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Host running at http://localhost:${PORT}`);
-  console.log(`View Secrets:  http://localhost:${PORT}/`);
+  console.log(`View 校草討伐區:  http://localhost:${PORT}/`);
   console.log(`Add Secret:    http://localhost:${PORT}/submit`);
   console.log(`Admin panel:   http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
 });
