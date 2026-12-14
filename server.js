@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
+const ADMIN_KEY = 'opinions2026'; // <-- CHANGE THIS to your own secret key
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -51,78 +51,191 @@ function getVoteMapForPost(postId) {
 // ---------- Shared CSS ----------
 const css = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
+
 :root {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --bg: #f8fafc;
-  --card: #ffffff;
-  --text: #1e293b;
+  --ink: #0f172a;
   --muted: #64748b;
+  --bg: #fafafa;
+  --surface: #ffffff;
   --border: #e2e8f0;
-  --success: #16a34a;
-  --danger: #dc2626;
-  --warning: #ca8a04;
-  --pin: #f59e0b;
-  --radius: 12px;
-  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.04);
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --accent: #0ea5e9;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --radius: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
+
 [data-theme="dark"] {
-  --bg: #0f172a;
-  --card: #1e293b;
-  --text: #f1f5f9;
+  --ink: #f8fafc;
   --muted: #94a3b8;
-  --border: #334155;
+  --bg: #020617;
+  --surface: #0f172a;
+  --border: #1e293b;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --accent: #38bdf8;
+  --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.3);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font);
   background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
-  transition: background 0.3s, color 0.3s;
+  color: var(--ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
-.container { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-.logo { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: var(--primary); }
-.logo span { color: var(--text); }
-.tagline { color: var(--muted); font-size: 15px; }
-.nav-links { display: flex; gap: 10px; }
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+/* ---------- Header ---------- */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.logo {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.logo span {
+  color: var(--ink);
+}
+
+.tagline {
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.2s;
+  color: var(--ink);
+  background: var(--surface);
+  transition: all 0.15s ease;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
-.btn-outline { background: var(--card); color: var(--primary); border: 1px solid var(--border); }
-.btn-outline:hover { background: #f1f5f9; }
-[data-theme="dark"] .btn-outline:hover { background: #334155; }
-.btn-sm { padding: 6px 12px; font-size: 12px; }
-.btn-danger { background: var(--danger); color: #fff; }
-.btn-danger:hover { background: #b91c1c; }
-.btn-success { background: var(--success); color: #fff; }
-.btn-success:hover { background: #15803d; }
-.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
-.btn-ghost:hover { background: #f1f5f9; }
-[data-theme="dark"] .btn-ghost:hover { background: #334155; }
-.btn-warning { background: var(--pin); color: #fff; }
-.btn-warning:hover { background: #d97706; }
+
+.btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.btn-outline:hover {
+  background: #eff6ff;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: #dc2626;
+}
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+  border-color: var(--success);
+}
+
+.btn-success:hover {
+  background: #16a34a;
+}
+
+.btn-warning {
+  background: var(--warning);
+  color: #fff;
+  border-color: var(--warning);
+}
+
+.btn-warning:hover {
+  background: #d97706;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  background: rgba(0,0,0,0.04);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .btn-ghost:hover {
+  background: rgba(255,255,255,0.05);
+}
 
 .theme-toggle {
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--border);
-  color: var(--text);
+  color: var(--ink);
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -133,207 +246,632 @@ header { display: flex; justify-content: space-between; align-items: center; mar
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
-  background: var(--card);
-  padding: 16px;
+  margin-bottom: 32px;
+  background: var(--surface);
+  padding: 18px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
 }
-.filter-group { display: flex; align-items: center; gap: 8px; }
-.filter-group label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-group label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 select, input[type="text"] {
-  padding: 8px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: 10px;
+  font-size: 13px;
   background: var(--bg);
-  color: var(--text);
+  color: var(--ink);
+}
+
+select:focus, input[type="text"]:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 /* ---------- Submission Form ---------- */
 form.card {
-  background: var(--card);
-  padding: 24px;
+  background: var(--surface);
+  padding: 28px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  margin-bottom: 30px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 40px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
 }
+
 @media (min-width: 640px) {
-  form.card { grid-template-columns: 1fr 1fr; }
+  form.card {
+    grid-template-columns: 1fr 1fr;
+  }
 }
-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: block; }
+
+form.card > div:nth-child(4),
+form.card > div:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: block;
+  letter-spacing: 0.04em;
+}
+
 input, textarea, select {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
   background: var(--bg);
-  color: var(--text);
+  color: var(--ink);
 }
+
 input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
-textarea { resize: vertical; min-height: 100px; }
+
+textarea {
+  resize: vertical;
+  min-height: 120px;
+}
 
 /* ---------- Posts ---------- */
-.section-title { font-size: 19px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
-.posts-list { display: flex; flex-direction: column; gap: 12px; }
+.section-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 20px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .post {
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
-  box-shadow: var(--shadow);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
   position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.post.pinned { border-left: 4px solid var(--pin); background: #fffbeb; }
-[data-theme="dark"] .post.pinned { background: #451a03; }
-.post.pending { border-left: 4px solid var(--warning); }
-.post.approved { border-left: 4px solid var(--success); }
-.post.hidden { opacity: 0.6; border-left: 4px solid var(--danger); }
-.post-header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-.post-category { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
-[data-theme="dark"] .post-category { background: #334155; color: #94a3b8; }
+
+.post:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: rgba(79, 70, 229, 0.2);
+}
+
+.post.pinned {
+  border-left: 4px solid var(--warning);
+  background: linear-gradient(135deg, #fdfafa 0%, #fffbeb 100%);
+}
+
+[data-theme="dark"] .post.pinned {
+  background: linear-gradient(135deg, #1e1b4b 0%, #1c1917 100%);
+}
+
+.post.pending {
+  border-left: 4px solid var(--warning);
+}
+
+.post.approved {
+  border-left: 4px solid var(--success);
+}
+
+.post.hidden {
+  opacity: 0.65;
+  border-left: 4px solid var(--danger);
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.post-category {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(233, 236, 239, 0.6);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .post-category {
+  background: rgba(30, 41, 59, 0.6);
+  color: #94a3b8;
+}
+
 .post-category.urgent { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
 .post-category.teachers { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
 .post-category.facilities { background: #dcfce7; color: #166534; border-color: #86efac; }
 .post-category.cafeteria { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
-.post-time { font-size: 12px; color: var(--muted); margin-left: auto; }
+
 .pin-badge {
   font-size: 10px;
   font-weight: 800;
-  background: var(--pin);
+  background: var(--warning);
   color: #fff;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
   margin-left: 8px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
-.post-text { font-size: 15px; color: var(--text); margin-bottom: 12px; white-space: pre-wrap; line-height: 1.6; }
-.post-tags { margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
-.tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: var(--muted); border: 1px solid var(--border); }
-.post-meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; flex-wrap: wrap; }
 
-/* ---------- Improved Voting ---------- */
-.vote-group { display: flex; align-items: center; gap: 6px; }
+.post-time {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+.post-text {
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 14px;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+
+.post-tags {
+  margin-bottom: 16px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .tag {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+.post-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Voting ---------- */
+.vote-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .vote-btn {
   background: none;
   border: 1px solid var(--border);
   color: var(--muted);
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: all 0.15s ease;
 }
-.vote-btn:hover { background: #f1f5f9; color: var(--text); }
-[data-theme="dark"] .vote-btn:hover { background: #334155; color: var(--text); }
-.vote-btn.up-active { background: #dcfce7; color: var(--success); border-color: var(--success); }
-.vote-btn.up-active:hover { background: #bbf7d0; }
-[data-theme="dark"] .vote-btn.up-active { background: #14532d; color: #4ade80; border-color: #4ade80; }
-[data-theme="dark"] .vote-btn.up-active:hover { background: #166534; }
-.vote-btn.down-active { background: #fee2e2; color: var(--danger); border-color: var(--danger); }
-.vote-btn.down-active:hover { background: #fecaca; }
-[data-theme="dark"] .vote-btn.down-active { background: #7f1d1d; color: #f87171; border-color: #f87171; }
-[data-theme="dark"] .vote-btn.down-active:hover { background: #991b1b; }
-.vote-count { font-weight: 700; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 
-.admin-actions { display: flex; gap: 6px; margin-left: auto; }
-.admin-actions .btn-sm { padding: 4px 10px; }
+.vote-btn:hover {
+  background: #f8fafc;
+  color: var(--ink);
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .vote-btn:hover {
+  background: #1e293b;
+  color: var(--ink);
+}
+
+.vote-btn.up-active {
+  background: #dcfce7;
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.vote-btn.up-active:hover {
+  background: #bbf7d0;
+}
+
+[data-theme="dark"] .vote-btn.up-active {
+  background: #14532d;
+  color: #4ade80;
+  border-color: #4ade80;
+}
+
+.vote-btn.down-active {
+  background: #fee2e2;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.vote-btn.down-active:hover {
+  background: #fecaca;
+}
+
+[data-theme="dark"] .vote-btn.down-active {
+  background: #7f1d1d;
+  color: #f87171;
+  border-color: #f87171;
+}
+
+.vote-count {
+  font-weight: 800;
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.admin-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
 
 /* ---------- Replies (Nested) ---------- */
-.replies { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.replies {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .reply {
   background: #f8fafc;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: 12px;
+  padding: 14px 16px;
   margin-top: 10px;
   font-size: 14px;
   position: relative;
 }
-[data-theme="dark"] .reply { background: #334155; border-color: #475569; }
+
+[data-theme="dark"] .reply {
+  background: #1e293b;
+  border-color: #334155;
+}
+
 .reply.nested {
-  margin-left: 20px;
+  margin-left: 24px;
   border-left: 3px solid var(--border);
 }
-.reply-header { font-size: 12px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
-.reply-text { color: var(--text); white-space: pre-wrap; }
-.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+.reply-header {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.reply-text {
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--muted);
+}
 
 /* ---------- Admin ---------- */
-.admin-container { max-width: 1100px; }
-.admin-table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-top: 16px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
-th { background: #f8fafc; font-weight: 700; color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
-tbody tr:last-child td { border-bottom: none; }
-tbody tr:hover { background: #f8fafc; }
-[data-theme="dark"] tbody tr:hover { background: #334155; }
-td.opinion { max-width: 320px; white-space: pre-wrap; }
-td.replies { max-width: 240px; white-space: pre-wrap; }
+.admin-container {
+  max-width: 1100px;
+}
+
+.admin-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin-top: 24px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+[data-theme="dark"] th {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+[data-theme="dark"] tbody tr:hover {
+  background: #1e293b;
+}
+
+td.opinion {
+  max-width: 320px;
+  white-space: pre-wrap;
+}
+
+td.replies {
+  max-width: 260px;
+  white-space: pre-wrap;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
+
 .badge-approved { background: #dcfce7; color: #166534; }
 .badge-pending { background: #fef3c7; color: #92400e; }
 .badge-hidden { background: #fee2e2; color: #991b1b; }
 .badge-deleted { background: #e2e8f0; color: #64748b; text-decoration: line-through; }
-.badge-pinned { background: var(--pin); color: #fff; }
+.badge-pinned { background: var(--warning); color: #fff; }
 
 .meta-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
 }
-.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; min-width: 140px; text-align: center; box-shadow: var(--shadow); }
-.stat-card .value { font-size: 24px; font-weight: 800; color: var(--text); display: block; }
-.stat-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  min-width: 130px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card .value {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink);
+  display: block;
+  line-height: 1;
+}
+
+.stat-card .label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
 
 /* ---------- Login ---------- */
-.login-wrap { display: flex; align-items: center; justify-content: center; min-height: 60vh; background: var(--bg); }
-.login-card { background: var(--card); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border); width: 100%; max-width: 380px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-.login-card h2 { margin-bottom: 8px; font-size: 22px; color: var(--text); }
-.login-card p.warn { color: var(--danger); font-size: 13px; margin-bottom: 20px; }
-.login-card input { width: 100%; margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); color: var(--text); }
-.login-card button { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 15px; cursor: pointer; }
-.login-card button:hover { background: var(--primary-hover); }
-.back-link { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--primary); text-decoration: none; }
-.back-link:hover { text-decoration: underline; }
+.login-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  background: var(--bg);
+}
 
-/* ---------- Modal (Edit) ---------- */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
-.modal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px rgba(0,0,0,0.15); }
-.modal h3 { margin-bottom: 16px; font-size: 18px; color: var(--text); }
-.modal .form-group { margin-bottom: 14px; }
-.modal label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-.modal textarea, .modal input[type="text"] { width: 100%; min-height: 100px; }
-.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
-.close-modal { position: absolute; top: 12px; right: 16px; font-size: 24px; color: var(--muted); cursor: pointer; text-decoration: none; }
+.login-card {
+  background: var(--surface);
+  padding: 40px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow);
+}
 
-.toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 100; display: none; }
+.login-card h2 {
+  margin-bottom: 12px;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.login-card p.warn {
+  color: var(--danger);
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+
+.login-card input {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.login-card button {
+  width: 100%;
+  padding: 12px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.login-card button:hover {
+  background: var(--primary-hover);
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Modal ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 24px;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+.modal h3 {
+  margin-bottom: 16px;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.modal .form-group {
+  margin-bottom: 16px;
+}
+
+.modal label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+}
+
+.modal textarea, .modal input[type="text"] {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.close-modal {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 24px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  z-index: 100;
+  display: none;
+}
+
 .toast.success { background: var(--success); }
 .toast.error { background: var(--danger); }
 `;
@@ -357,12 +895,12 @@ function renderReply(r, depth = 0) {
 function renderPostCard(s, isAdmin = false) {
   const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
-  const pinBadge = s.pinned ? '<span class="pin-badge">PINNED</span>' : '';
+  const pinBadge = s.pinned ? '<span class="pin-badge">Pinned</span>' : '';
   const adminHtml = isAdmin
     ? `<div class="admin-actions">
          <button class="btn btn-sm btn-success" onclick="togglePost(${s.id})">${s.approved === true ? 'Hide' : 'Approve'}</button>
-         <button class="btn btn-sm btn-danger" onclick="deletePost(${s.id})">Delete</button>
          <button class="btn btn-sm ${s.pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(${s.id})">${s.pinned ? 'Unpin' : 'Pin'}</button>
+         <button class="btn btn-sm btn-danger" onclick="deletePost(${s.id})">Delete</button>
          <button class="btn btn-sm btn-ghost" onclick="openEditModal(${s.id})">Edit</button>
        </div>`
     : '';
@@ -380,8 +918,8 @@ function renderPostCard(s, isAdmin = false) {
   const replyFormHtml = isAdmin
     ? `
       <div class="replies">
-        <form action="/reply/${s.id}?key=${ADMIN_KEY}" method="POST" style="margin-top:10px; display:flex; gap:8px;">
-          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:8px; border:1px solid var(--border); border-radius:6px;">
+        <form action="/reply/${s.id}?key=${ADMIN_KEY}" method="POST" style="margin-top:12px; display:flex; gap:8px;">
+          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
       </div>
@@ -389,8 +927,8 @@ function renderPostCard(s, isAdmin = false) {
     : `
       <div class="replies">
         ${repliesHtml}
-        <form action="/posts/${s.id}/reply" method="POST" style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:8px; border:1px solid var(--border); border-radius:6px; min-width:140px;">
+        <form action="/posts/${s.id}/reply" method="POST" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px; min-width:150px;">
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
       </div>
@@ -400,7 +938,7 @@ function renderPostCard(s, isAdmin = false) {
   <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
     <div class="post-header">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span class="post-anonymous">&#128102; Anonymous</span>
+        <span class="post-anonymous" style="font-weight:800;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
         <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
         ${pinBadge}
         ${statusBadge}
@@ -424,7 +962,7 @@ function sortByVotesThenTime(a, b) {
   return (b.votes || 0) - (a.votes || 0) || new Date(b.time) - new Date(a.time);
 }
 
-// ---------- PAGE 1: View Comments (Homepage, view-only, NO admin link) ----------
+// ---------- PAGE 1: View Comments ----------
 app.get('/', (req, res) => {
   let subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
   const category = req.query.category || '';
@@ -435,7 +973,6 @@ app.get('/', (req, res) => {
   if (tag) subs = subs.filter(s => (s.tags || []).includes(tag));
   if (q) subs = subs.filter(s => s.opinion.toLowerCase().includes(q));
 
-  // Separate pinned from unpinned
   const pinned = subs.filter(s => s.pinned === true);
   const unpinned = subs.filter(s => s.pinned !== true).sort(sortByVotesThenTime);
   subs = [...pinned, ...unpinned];
@@ -448,7 +985,7 @@ app.get('/', (req, res) => {
 
   const postsHtml = subs.length
     ? subs.map(s => renderPostCard(s, false)).join('')
-    : '<div class="empty-state">No opinions yet. Be the first to share!</div>';
+    : '<div class="empty-state">No secrets shared yet. Be the first.</div>';
 
   res.send(`
 <!DOCTYPE html>
@@ -463,11 +1000,11 @@ app.get('/', (req, res) => {
   <div class="container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Secrets</div>
-        <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
+        <a class="logo" href="/">Secrets</a>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
       </div>
       <div class="nav-links">
-        <a href="/submit" class="btn btn-primary">&#10010; Add Comment</a>
+        <a href="/submit" class="btn btn-primary">✨ Share a Secret</a>
       </div>
     </header>
     <p class="tagline">Share your secrets anonymously.</p>
@@ -483,7 +1020,7 @@ app.get('/', (req, res) => {
       </div>
       <div class="filter-group" style="flex:1;">
         <label>Search</label>
-        <input type="text" id="searchFilter" placeholder="Search opinions...">
+        <input type="text" id="searchFilter" placeholder="Search secrets...">
       </div>
       <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
     </div>
@@ -500,7 +1037,6 @@ app.get('/', (req, res) => {
     });
     if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
-    // ---------- Voting ----------
     function getUserVote(postId) {
       return localStorage.getItem('vote-' + postId) || null;
     }
@@ -570,10 +1106,10 @@ app.get('/submit', (req, res) => {
   <div class="container" style="max-width:600px;">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Secrets</div>
-        <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
+        <a class="logo" href="/">Secrets</a>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
       </div>
-      <a href="/" class="btn btn-outline btn-sm">&#8592; View Comments</a>
+      <a href="/" class="btn btn-outline">← Back</a>
     </header>
     <p class="tagline">Post your secret anonymously.</p>
 
@@ -590,13 +1126,13 @@ app.get('/submit', (req, res) => {
       </div>
       <div style="grid-column: 1 / -1;">
         <label>What's on your mind?</label>
-        <textarea name="opinion" rows="4" required placeholder="Share your opinion..."></textarea>
+        <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
       </div>
       <div style="grid-column: 1 / -1;">
-        <label>Tags (comma-separated, e.g. urgent, suggestion)</label>
+        <label>Tags (comma-separated)</label>
         <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
       </div>
-      <button class="btn btn-primary" type="submit">Post</button>
+      <button class="btn btn-primary" type="submit">Post Secret</button>
     </form>
   </div>
 
@@ -638,16 +1174,16 @@ app.post('/submit', (req, res) => {
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secret Submitted</title>
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
-<div style="font-size:24px;margin-bottom:12px;">&#10004;</div>
-<h2>Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your anonymous opinion is pending approval.</p>
-<a href="/" class="btn btn-primary" style="margin-top:16px;">View Comments</a></div></div></body></html>
+<div style="font-size:28px;margin-bottom:14px;">✨</div>
+<h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
+<a href="/" class="btn btn-primary" style="margin-top:16px;">View Secrets</a></div></div></body></html>
   `);
 });
 
 // ---------- Vote ----------
 app.post('/vote/:id/:type', (req, res) => {
   const id = parseInt(req.params.id);
-  const type = req.params.type; // 'up' or 'down'
+  const type = req.params.type;
   const subs = readSubmissions();
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
@@ -770,7 +1306,7 @@ app.get('/admin', (req, res) => {
         <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
         <button type="submit">Enter</button>
       </form>
-      <div style="margin-top:18px;"><a class="back-link" href="/">Back to view comments</a></div>
+      <div style="margin-top:24px;"><a class="back-link" href="/">Back to secrets</a></div>
     </div>
   </div>
 </body></html>
@@ -821,7 +1357,7 @@ app.get('/admin', (req, res) => {
       </td>
     </tr>
     `;
-  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No submissions.</td></tr>';
+  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
   res.send(`
 <!DOCTYPE html>
@@ -832,9 +1368,9 @@ app.get('/admin', (req, res) => {
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
         <div class="logo">Secrets</div>
-        <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
+        <button class="theme-toggle" id="themeToggle">🌓 Dark Mode</button>
       </div>
-      <a class="btn btn-outline btn-sm" href="/">View Comments</a>
+      <a class="btn btn-outline" href="/">View Secrets</a>
     </header>
 
     <div class="meta-row">
@@ -844,7 +1380,7 @@ app.get('/admin', (req, res) => {
       <div class="stat-card"><span class="value" style="color:var(--danger)">${deletedCount}</span><span class="label">Deleted</span></div>
     </div>
 
-    <div class="filters" style="margin-bottom:16px;">
+    <div class="filters" style="margin-bottom:24px;">
       <div class="filter-group">
         <label>Category</label>
         <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
@@ -861,9 +1397,9 @@ app.get('/admin', (req, res) => {
         <thead>
           <tr>
             <th style="width:60px;">ID</th>
-            <th style="width:140px;">Name</th>
-            <th>Opinion</th>
-            <th style="width:240px;">Replies</th>
+            <th style="width:130px;">Name</th>
+            <th>Secret</th>
+            <th style="width:260px;">Replies</th>
             <th style="width:130px;">Category</th>
             <th style="width:160px;">Time</th>
             <th style="width:140px;">Status</th>
@@ -879,11 +1415,11 @@ app.get('/admin', (req, res) => {
   <div class="modal-overlay" id="editModal" style="display:none;">
     <div class="modal">
       <a class="close-modal" onclick="closeEditModal()">&times;</a>
-      <h3>Edit Opinion</h3>
+      <h3>Edit Secret</h3>
       <form id="editForm" action="" method="POST">
         <input type="hidden" name="id" id="editId">
         <div class="form-group">
-          <label>Opinion text</label>
+          <label>Secret text</label>
           <textarea name="opinion" id="editOpinion" required></textarea>
         </div>
         <div class="form-group">
@@ -919,7 +1455,7 @@ app.get('/admin', (req, res) => {
       fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
     }
     function deletePost(id) {
-      if (!confirm('Delete this post entirely?')) return;
+      if (!confirm('Delete this secret entirely?')) return;
       fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
     }
     function openEditModal(id) {
@@ -956,7 +1492,7 @@ app.get('/admin', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Host running at http://localhost:${PORT}`);
-  console.log(`View Comments:  http://localhost:${PORT}/`);
-  console.log(`Add Comment:    http://localhost:${PORT}/submit`);
-  console.log(`Admin panel:    http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
+  console.log(`View Secrets:  http://localhost:${PORT}/`);
+  console.log(`Add Secret:    http://localhost:${PORT}/submit`);
+  console.log(`Admin panel:   http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
 });
