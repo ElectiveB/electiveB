@@ -456,21 +456,21 @@ app.get('/', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>View Opinions</title>
+  <title>Secrets</title>
   <style>${css}</style>
 </head>
 <body>
   <div class="container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Student<span style="color:var(--text)">Opinions</span></div>
+        <div class="logo">Secrets</div>
         <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
       </div>
       <div class="nav-links">
         <a href="/submit" class="btn btn-primary">&#10010; Add Comment</a>
       </div>
     </header>
-    <p class="tagline">Browse and read approved opinions from the school community.</p>
+    <p class="tagline">Share your secrets anonymously.</p>
 
     <div class="filters">
       <div class="filter-group">
@@ -488,7 +488,7 @@ app.get('/', (req, res) => {
       <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
     </div>
 
-    <h2 class="section-title">Community Opinions</h2>
+    <h2 class="section-title">Shared Secrets</h2>
     <div class="posts-list" id="postsList">${postsHtml}</div>
   </div>
 
@@ -563,19 +563,19 @@ app.get('/submit', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Add Comment</title>
+  <title>Add Secret</title>
   <style>${css}</style>
 </head>
 <body>
   <div class="container" style="max-width:600px;">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Student<span style="color:var(--text)">Opinions</span></div>
+        <div class="logo">Secrets</div>
         <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
       </div>
       <a href="/" class="btn btn-outline btn-sm">&#8592; View Comments</a>
     </header>
-    <p class="tagline">Share your opinion anonymously below.</p>
+    <p class="tagline">Post your secret anonymously.</p>
 
     <form class="card" id="submitForm" action="/submit" method="POST">
       <div>
@@ -635,7 +635,7 @@ app.post('/submit', (req, res) => {
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Submitted</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secret Submitted</title>
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:24px;margin-bottom:12px;">&#10004;</div>
@@ -759,7 +759,7 @@ app.get('/admin', (req, res) => {
   if (req.query.key !== ADMIN_KEY) {
     return res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin Login</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secrets Admin</title>
 <style>${css}</style></head>
 <body>
   <div class="login-wrap">
@@ -825,13 +825,13 @@ app.get('/admin', (req, res) => {
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin Panel</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secrets Admin</title>
 <style>${css}</style></head>
 <body>
   <div class="admin-container container">
     <header>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="logo">Admin<span style="color:var(--text)">Panel</span></div>
+        <div class="logo">Secrets</div>
         <button class="theme-toggle" id="themeToggle">&#127775; Dark Mode</button>
       </div>
       <a class="btn btn-outline btn-sm" href="/">View Comments</a>
