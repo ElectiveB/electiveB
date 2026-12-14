@@ -1534,31 +1534,38 @@ app.get('/admin', (req, res) => {
   const rows = list.map(s => {
     const isApproved = s.approved === true;
     const statusBadge = isApproved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
-    const delBadge = s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '';
     const pinBadge = s.pinned ? '<span class="badge badge-pinned">Pinned</span>' : '';
     const votes = s.votes || 0;
-    const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => `<div style="font-size:12px;color:var(--muted);margin-top:4px;"><strong>Anonymous:</strong> ${escapeHtml(r.opinion)}</div>`).join('');
+    const preview = s.opinion.length > 50 ? escapeHtml(s.opinion.slice(0, 50)) + '...' : escapeHtml(s.opinion);
 
     return `
-    <tr id="post-data-${s.id}" data-opinion="${escapeHtml(s.opinion).replace(/"/g, '&quot;')}" data-category="${escapeHtml(s.category || 'General')}">
+    <tr id="post-data-${s.id}" style="cursor:pointer;" onclick="openDetail(${s.id})"
+        data-id="${s.id}"
+        data-name="Anonymous"
+        data-opinion="${escapeHtml(s.opinion)}"
+        data-category="${escapeHtml(s.category || 'General')}"
+        data-time="${escapeHtml(s.time)}"
+        data-approved="${isApproved}"
+        data-pinned="${s.pinned}"
+        data-votes="${votes}"
+        data-replies="${escapeHtml(JSON.stringify((s.replies || []).filter(r => !r.deleted)))}">
       <td>#${s.id}</td>
       <td><strong style="color:var(--muted)">Anonymous</strong></td>
-      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${escapeHtml(s.opinion)}</td>
-      <td class="replies" style="word-break: break-all; overflow-wrap: break-word;">${repliesHtml || '<em style="color:var(--muted)">No replies</em>'}</td>
+      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${preview}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
-      <td>${statusBadge}${pinBadge}${delBadge}</td>
+      <td>${statusBadge}${pinBadge}</td>
       <td>
         <div class="admin-actions">
-          <button class="btn btn-sm ${isApproved ? 'btn-danger' : 'btn-success'}" onclick="togglePost(${s.id})">${isApproved ? 'Hide' : 'Approve'}</button>
-          <button class="btn btn-sm ${s.pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(${s.id})">${s.pinned ? 'Unpin' : 'Pin'}</button>
-          <button class="btn btn-sm btn-danger" onclick="deletePost(${s.id})">Delete</button>
-          <button class="btn btn-sm btn-ghost" onclick="openEditModal(${s.id})">Edit</button>
+          <button class="btn btn-sm ${isApproved ? 'btn-danger' : 'btn-success'}" onclick="event.stopPropagation(); togglePost(${s.id})">${isApproved ? 'Hide' : 'Approve'}</button>
+          <button class="btn btn-sm ${s.pinned ? 'btn-danger' : 'btn-warning'}" onclick="event.stopPropagation(); togglePin(${s.id})">${s.pinned ? 'Unpin' : 'Pin'}</button>
+          <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deletePost(${s.id})">Delete</button>
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); openEditModal(${s.id})">Edit</button>
         </div>
       </td>
     </tr>
     `;
-  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
   res.send(`
 <!DOCTYPE html>
@@ -1586,7 +1593,6 @@ app.get('/admin', (req, res) => {
             <th style="width:60px;">ID</th>
             <th style="width:130px;">Name</th>
             <th>Secret</th>
-            <th style="width:260px;">Replies</th>
             <th style="width:130px;">Category</th>
             <th style="width:160px;">Time</th>
             <th style="width:140px;">Status</th>
@@ -1597,6 +1603,144 @@ app.get('/admin', (req, res) => {
       </table>
     </div>
   </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="detailModal" style="display:none;">
+    <div class="modal" style="max-width:700px;">
+      <a class="close-modal" onclick="closeDetailModal()">&times;</a>
+      <h3 style="margin-bottom:16px;">Secret Details</h3>
+      <div id="detailContent">
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal" style="display:none;">
+    <div class="modal">
+      <a class="close-modal" onclick="closeEditModal()">&times;</a>
+      <h3>編輯秘密</h3>
+      <form id="editForm" action="" method="POST">
+        <input type="hidden" name="id" id="editId">
+        <div class="form-group">
+          <label>Secret text</label>
+          <textarea name="opinion" id="editOpinion" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" id="editCategory">
+            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+      localStorage.setItem('theme', dark ? 'light' : 'dark');
+    });
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+
+    function openDetail(id) {
+      const row = document.getElementById('post-data-' + id);
+      const modal = document.getElementById('detailModal');
+      const content = document.getElementById('detailContent');
+
+      const name = row.dataset.name;
+      const opinion = decodeEntities(row.dataset.opinion);
+      const category = row.dataset.category;
+      const time = row.dataset.time;
+      const approved = row.dataset.approved === 'true';
+      const pinned = row.dataset.pinned === 'true';
+      const votes = row.dataset.votes;
+      const replies = JSON.parse(row.dataset.replies);
+
+      const statusBadge = approved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
+      const pinBadge = pinned ? '<span class="badge badge-pinned">Pinned</span>' : '';
+
+      let repliesHtml = '';
+      if (replies.length > 0) {
+        repliesHtml = '<h4 style="font-size:13px;color:var(--text);margin-bottom:8px;">Replies:</h4>' + replies.map(r => \`
+          <div class="reply" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:6px;">
+            <div class="reply-header" style="font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
+              <span>Anonymous</span><span>\${escapeHtml(r.time)}</span>
+            </div>
+            <div class="reply-text" style="color:var(--text);white-space:pre-wrap;">\${escapeHtml(r.opinion)}</div>
+          </div>
+        \`).join('');
+      } else {
+        repliesHtml = '<p style="color:var(--muted);font-size:13px;">No replies yet.</p>';
+      }
+
+      content.innerHTML = \`
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;">
+              <span>#\${id}</span><span>•</span><span>\${escapeHtml(name)}</span><span>•</span><span>\${escapeHtml(time)}</span>
+            </div>
+            <div style="margin-top:4px;"><span class="badge badge-approved">\${statusBadge}</span><span class="badge badge-pinned">\${pinBadge}</span></div>
+          </div>
+          <div class="admin-actions">
+            <button class="btn btn-sm \${isApproved ? 'btn-danger' : 'btn-success'}" onclick="togglePost(\${id})">\${isApproved ? 'Hide' : 'Approve'}</button>
+            <button class="btn btn-sm \${pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(\${id})">\${pinned ? 'Unpin' : 'Pin'}</button>
+            <button class="btn btn-sm btn-danger" onclick="deletePost(\${id})">Delete</button>
+            <button class="btn btn-sm btn-ghost" onclick="openEditModal(\${id})">Edit</button>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:16px 0;color:var(--text);font-size:16px;line-height:1.7;margin-bottom:16px;white-space:pre-wrap;">\${escapeHtml(opinion)}</div>
+        <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">Categories</div>
+        <div style="color:var(--text);margin-bottom:16px;">\${escapeHtml(category || 'General')}</div>
+        <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">Replies (\${replies.length})</div>
+        \${repliesHtml}
+      \`;
+      modal.style.display = 'flex';
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    function togglePost(id) {
+      fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+    }
+    function togglePin(id) {
+      fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+    }
+    function deletePost(id) {
+      if (!confirm('Delete this secret entirely?')) return;
+      fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+    }
+    function openEditModal(id) {
+      const row = document.getElementById('post-data-' + id);
+      const opinion = row?.dataset.opinion || '';
+      const category = row?.dataset.category || 'General';
+      document.getElementById('editId').value = id;
+      document.getElementById('editOpinion').value = decodeEntities(opinion);
+      document.getElementById('editCategory').value = category;
+      document.getElementById('editModal').style.display = 'flex';
+      document.getElementById('editForm').action = '/edit/' + id + '?key=${ADMIN_KEY}';
+    }
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+    function decodeEntities(str) {
+      const ta = document.createElement('textarea');
+      ta.innerHTML = str;
+      return ta.value;
+    }
+    window.onclick = (e) => {
+      if (e.target === document.getElementById('editModal')) closeEditModal();
+      if (e.target === document.getElementById('detailModal')) closeDetailModal();
+    };
+  </script>
+</body></html>
+  `);
 
   <!-- Edit Modal -->
   <div class="modal-overlay" id="editModal" style="display:none;">
