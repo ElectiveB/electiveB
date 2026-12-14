@@ -408,7 +408,7 @@ body {
   margin-bottom: 18px;
   white-space: pre-wrap;
   line-height: 1.8;
-  word-break: break-word;
+  word-break: break-all;
   overflow-wrap: break-word;
 }
 
@@ -416,7 +416,7 @@ body {
   color: var(--text);
   white-space: pre-wrap;
   line-height: 1.6;
-  word-break: break-word;
+  word-break: break-all;
   overflow-wrap: break-word;
 }
 
@@ -1543,8 +1543,8 @@ app.get('/admin', (req, res) => {
     <tr id="post-data-${s.id}" data-opinion="${escapeHtml(s.opinion).replace(/"/g, '&quot;')}" data-category="${escapeHtml(s.category || 'General')}">
       <td>#${s.id}</td>
       <td><strong style="color:var(--muted)">Anonymous</strong></td>
-      <td class="opinion">${escapeHtml(s.opinion)}</td>
-      <td class="replies">${repliesHtml || '<em style="color:var(--muted)">No replies</em>'}</td>
+      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${escapeHtml(s.opinion)}</td>
+      <td class="replies" style="word-break: break-all; overflow-wrap: break-word;">${repliesHtml || '<em style="color:var(--muted)">No replies</em>'}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
       <td>${statusBadge}${pinBadge}${delBadge}</td>
@@ -1580,7 +1580,7 @@ app.get('/admin', (req, res) => {
     </div>
     <h2 class="admin-title">All Submissions</h2>
     <div class="admin-table-wrap">
-      <table>
+      <table style="table-layout: fixed;">
         <thead>
           <tr>
             <th style="width:60px;">ID</th>
