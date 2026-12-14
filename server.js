@@ -69,6 +69,8 @@ const css = `
   --shadow: 0 2px 8px rgba(0,0,0,0.08);
   --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sidebar-width: 260px;
+  --sidebar-min-width: 72px;
 }
 
 [data-theme="dark"] {
@@ -92,11 +94,171 @@ body {
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  padding-bottom: 80px; /* for bottom tab bar */
+  overflow-x: hidden;
+}
+
+/* ---------- Left Sidebar ---------- */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  padding-top: 16px;
+}
+
+.sidebar.minimized {
+  width: var(--sidebar-min-width);
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 56px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header .logo {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar.minimized .sidebar-header .logo {
+  display: none;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 8px;
+  overflow-y: auto;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.sidebar-item:hover {
+  background: rgba(0,0,0,0.04);
+  color: var(--primary);
+}
+
+[data-theme="dark"] .sidebar-item:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.sidebar-item.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.sidebar-item .icon {
+  font-size: 20px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.sidebar.minimized .sidebar-item .label {
+  display: none;
+}
+
+.sidebar-item .label {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.sidebar.minimized .sidebar-item {
+  justify-content: center;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.sidebar.minimized .sidebar-item.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.sidebar.minimized .sidebar-item:hover {
+  background: rgba(0,0,0,0.05);
+}
+
+[data-theme="dark"] .sidebar.minimized .sidebar-item:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.sidebar-footer {
+  padding: 12px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-toggle {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 10px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.sidebar-toggle:hover {
+  background: rgba(0,0,0,0.04);
+}
+
+[data-theme="dark"] .sidebar-toggle:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+/* ---------- Main Content ---------- */
+.main-content {
+  margin-left: var(--sidebar-width);
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+.sidebar.minimized ~ .main-content {
+  margin-left: var(--sidebar-min-width);
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 20px;
 }
 
 /* ---------- Header ---------- */
-header {
+.content-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -106,7 +268,7 @@ header {
 }
 
 .logo {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 900;
   letter-spacing: -0.03em;
   color: var(--primary);
@@ -116,69 +278,6 @@ header {
 .tagline {
   color: var(--muted);
   font-size: 13px;
-}
-
-/* ---------- Tab Navigation (Bottom) ---------- */
-.tab-bar {
-  position: fixed;
-  bottom: env(safe-area-inset-bottom, 0);
-  left: 0;
-  right: 0;
-  height: 72px;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 100;
-  padding-bottom: env(safe-area-inset-bottom, 12px);
-}
-
-.tab-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 11px;
-  font-weight: 800;
-  transition: all 0.15s ease;
-}
-
-.tab-item:hover {
-  background: rgba(0,0,0,0.04);
-}
-
-[data-theme="dark"] .tab-item:hover {
-  background: rgba(255,255,255,0.05);
-}
-
-.tab-item.active {
-  background: var(--primary);
-  color: #fff;
-  box-shadow: var(--shadow);
-}
-
-.tab-item .icon {
-  font-size: 18px;
-}
-
-.tab-item .label {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-
-/* ---------- Tab Content ---------- */
-.tab-content {
-  display: none;
-  min-height: 400px;
-}
-
-.tab-content.active {
-  display: block;
 }
 
 /* ---------- Filters ---------- */
@@ -232,7 +331,7 @@ select:focus, input[type="text"]:focus {
   align-items: flex-end;
   justify-content: center;
   z-index: 200;
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-bottom: 0;
 }
 
 .compose-overlay.open {
@@ -665,6 +764,31 @@ select:focus, input[type="text"]:focus {
   text-decoration: underline;
 }
 
+/* ---------- Mobile Responsive ---------- */
+@media (max-width: 768px) {
+  .sidebar {
+    width: var(--sidebar-min-width);
+  }
+  
+  .sidebar .sidebar-header .logo,
+  .sidebar-item .label {
+    display: none;
+  }
+  
+  .sidebar-item {
+    justify-content: center;
+    padding: 12px;
+  }
+  
+  .main-content {
+    margin-left: var(--sidebar-min-width);
+  }
+  
+  .container {
+    padding: 20px 16px;
+  }
+}
+
 /* ---------- Admin ---------- */
 .admin-container {
   max-width: 1100px;
@@ -1061,136 +1185,158 @@ app.get('/', (req, res) => {
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>校草討伐區</title>
   <style>${css}</style>
 </head>
 <body>
-  <header>
-    <a class="logo" href="#home">校草討伐區</a>
-    <button class="theme-toggle" id="themeToggle">🌓</button>
-  </header>
-
-  <!-- Home Tab -->
-  <div id="tab-home" class="tab-content active">
-    <p class="tagline">匿名發表你的秘密。</p>
-    <div class="filters">
-      <div class="filter-group">
-        <label>Category</label>
-        <select id="categoryFilter"><option value="">All</option>${categoryOptions}</select>
-      </div>
-      <div class="filter-group">
-        <label>Tag</label>
-        <select id="tagFilter"><option value="">All</option>${tagOptions}</select>
-      </div>
-      <div class="filter-group" style="flex:1;">
-        <label>Search</label>
-        <input type="text" id="searchFilter" placeholder="Search secrets...">
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="applyFilters()">Filter</button>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a class="logo" href="#home">校草討伐區</a>
     </div>
-    <h2 class="section-title">所有秘密</h2>
-    <div class="posts-list" id="postsList">${postsHtml}</div>
-  </div>
-
-  <!-- Categories Tab -->
-  <div id="tab-categories" class="tab-content">
-    <p class="tagline">選擇分類瀏覽</p>
-    <div class="category-grid">${categoryItems}</div>
-  </div>
-
-  <!-- Post Tab (placeholder - opens sheet) -->
-  <div id="tab-post" class="tab-content">
-    <p class="tagline">點擊下方發布按鈕</p>
-    <div style="display:flex;justify-content:center;padding:40px 0;">
-      <button class="btn btn-primary" onclick="openCompose()">✨ 發表秘密</button>
+    <nav class="sidebar-nav">
+      <a class="sidebar-item active" id="nav-home" href="#home" onclick="switchTab('home', event)">
+        <span class="icon">🏠</span><span class="label">首頁</span>
+      </a>
+      <a class="sidebar-item" id="nav-categories" href="#categories" onclick="switchTab('categories', event)">
+        <span class="icon">📂</span><span class="label">分類</span>
+      </a>
+      <a class="sidebar-item" id="nav-post" href="#post" onclick="switchTab('post', event)">
+        <span class="icon">✏️</span><span class="label">發秘密</span>
+      </a>
+      <a class="sidebar-item" id="nav-search" href="#search" onclick="switchTab('search', event)">
+        <span class="icon">🔍</span><span class="label">搜尋</span>
+      </a>
+      <a class="sidebar-item" id="nav-settings" href="#settings" onclick="switchTab('settings', event)">
+        <span class="icon">⚙️</span><span class="label">設定</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+        <span class="icon">↔</span><span class="label">縮放</span>
+      </button>
     </div>
-  </div>
+  </aside>
 
-  <!-- Settings Tab -->
-  <div id="tab-settings" class="tab-content">
-    <p class="tagline">設定選項</p>
-    <div class="settings-list">
-      <div class="settings-item">
-        <span>Dark Mode</span>
-        <button class="btn btn-outline btn-sm" id="settingsThemeToggle">Toggle</button>
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent">
+    <!-- Home Tab -->
+    <div id="tab-home" class="tab-content active">
+      <div class="content-header">
+        <a class="logo" href="#home">校草討伐區</a>
+        <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
-      <div class="settings-item">
-        <span>管理後台</span>
-        <a href="/admin?key=${ADMIN_KEY}" class="admin-link">Enter Admin</a>
+      <p class="tagline">匿名發表你的秘密。</p>
+      <h2 class="section-title">所有秘密</h2>
+      <div class="posts-list" id="postsList">${postsHtml}</div>
+    </div>
+
+    <!-- Categories Tab -->
+    <div id="tab-categories" class="tab-content">
+      <p class="tagline">選擇分類瀏覽</p>
+      <div class="category-grid">${categoryItems}</div>
+    </div>
+
+    <!-- Post Tab -->
+    <div id="tab-post" class="tab-content">
+      <p class="tagline">點擊下方發布按鈕</p>
+      <div style="display:flex;justify-content:center;padding:40px 0;">
+        <button class="btn btn-primary" onclick="openCompose()">✨ 發表秘密</button>
       </div>
     </div>
-  </div>
 
-  <!-- Compose Sheet -->
-  <div class="compose-overlay" id="composeOverlay">
-    <div class="compose-sheet">
-      <div class="compose-handle"></div>
-      <h2>發表秘密</h2>
-      <p class="compose-tagline">匿名發布</p>
-      <form id="composeForm" action="/submit" method="POST">
-        <div>
+    <!-- Search Tab -->
+    <div id="tab-search" class="tab-content">
+      <p class="tagline">搜尋秘密</p>
+      <div class="filters">
+        <div class="filter-group" style="flex:1;">
+          <label>Keyword</label>
+          <input type="text" id="searchKeyword" placeholder="Search secrets...">
+        </div>
+        <div class="filter-group">
           <label>Category</label>
-          <select name="category" required>
-            <option value="General">General</option>
-            <option value="School Facilities">School Facilities</option>
-            <option value="Teachers">Teachers</option>
-            <option value="Cafeteria">Cafeteria</option>
-            <option value="Other">Other</option>
-          </select>
+          <select id="searchCategoryFilter"><option value="">All</option>${categoryOptions}</select>
         </div>
-        <div>
-          <label>What's on your mind?</label>
-          <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
+        <button class="btn btn-primary btn-sm" onclick="applySearchFilters()">Search</button>
+      </div>
+      <h2 class="section-title">搜尋結果</h2>
+      <div class="posts-list" id="searchPostsList"></div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="tab-settings" class="tab-content">
+      <p class="tagline">設定選項</p>
+      <div class="settings-list">
+        <div class="settings-item">
+          <span>Dark Mode</span>
+          <button class="btn btn-outline btn-sm" id="settingsThemeToggle">Toggle</button>
         </div>
-        <div>
-          <label>Tags (comma-separated)</label>
-          <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
+        <div class="settings-item">
+          <span>管理後台</span>
+          <a href="/admin?key=${ADMIN_KEY}" class="admin-link">Enter Admin</a>
         </div>
-        <div class="compose-actions">
-          <button type="button" class="compose-cancel" onclick="closeCompose()">取消</button>
-          <button type="submit" class="btn btn-primary">發表</button>
-        </div>
-      </form>
+      </div>
+    </div>
+
+    <!-- Compose Sheet -->
+    <div class="compose-overlay" id="composeOverlay">
+      <div class="compose-sheet">
+        <div class="compose-handle"></div>
+        <h2>發表秘密</h2>
+        <p class="compose-tagline">匿名發布</p>
+        <form id="composeForm" action="/submit" method="POST">
+          <div>
+            <label>Category</label>
+            <select name="category" required>
+              <option value="General">General</option>
+              <option value="School Facilities">School Facilities</option>
+              <option value="Teachers">Teachers</option>
+              <option value="Cafeteria">Cafeteria</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label>What's on your mind?</label>
+            <textarea name="opinion" rows="4" required placeholder="Share your secret..."></textarea>
+          </div>
+          <div>
+            <label>Tags (comma-separated)</label>
+            <input type="text" name="tags" placeholder="urgent, suggestion, complaint">
+          </div>
+          <div class="compose-actions">
+            <button type="button" class="compose-cancel" onclick="closeCompose()">取消</button>
+            <button type="submit" class="btn btn-primary">發表</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
-
-  <!-- Tab Bar -->
-  <nav class="tab-bar">
-    <a class="tab-item active" id="tab-home-btn" href="#home" onclick="switchTab('home', event)">
-      <span class="icon">🏠</span><span class="label">首頁</span>
-    </a>
-    <a class="tab-item" id="tab-categories-btn" href="#categories" onclick="switchTab('categories', event)">
-      <span class="icon">📂</span><span class="label">分類</span>
-    </a>
-    <a class="tab-item" id="tab-post-btn" href="#post" onclick="switchTab('post', event)">
-      <span class="icon">✏️</span><span class="label">發秘密</span>
-    </a>
-    <a class="tab-item" id="tab-settings-btn" href="#settings" onclick="switchTab('settings', event)">
-      <span class="icon">⚙️</span><span class="label">設定</span>
-    </a>
-  </nav>
 
   <script>
     // Tab switching
     function switchTab(tabName, e) {
       if (e) e.preventDefault();
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.sidebar-item, .tab-item').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
-      document.getElementById('tab-' + tabName + '-btn').classList.add('active');
+      const navItem = document.getElementById('nav-' + tabName);
+      if (navItem) navItem.classList.add('active');
       window.location.hash = tabName;
+      if (tabName === 'search') {
+        loadSearchResults();
+      }
     }
 
     // Init tab from hash
     (function() {
       const hash = window.location.hash.replace('#', '');
-      if (hash && ['home','categories','post','settings'].includes(hash)) {
+      if (hash && ['home','categories','post','search','settings'].includes(hash)) {
         switchTab(hash);
       }
     })();
 
-    // Theme
+    // Theme - DEFAULT LIGHT MODE
     document.getElementById('themeToggle').addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -1201,7 +1347,25 @@ app.get('/', (req, res) => {
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
       localStorage.setItem('theme', dark ? 'light' : 'dark');
     });
-    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    // Only apply dark if explicitly saved
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+    }
+
+    // Sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    let isMinimized = false;
+    function toggleSidebar() {
+      isMinimized = !isMinimized;
+      if (isMinimized) {
+        sidebar.classList.add('minimized');
+        sidebarToggle.innerHTML = '<span class="icon">›</span><span class="label">展開</span>';
+      } else {
+        sidebar.classList.remove('minimized');
+        sidebarToggle.innerHTML = '<span class="icon">↔</span><span class="label">縮放</span>';
+      }
+    }
 
     // Compose sheet
     const composeOverlay = document.getElementById('composeOverlay');
@@ -1269,10 +1433,81 @@ app.get('/', (req, res) => {
       document.getElementById('categoryFilter').value = cat;
       applyFilters();
     }
+
+    // Search
+    async function loadSearchResults() {
+      const keyword = document.getElementById('searchKeyword')?.value || '';
+      const category = document.getElementById('searchCategoryFilter')?.value || '';
+      const listEl = document.getElementById('searchPostsList');
+      if (!listEl) return;
+      listEl.innerHTML = '<div class="empty-state"><p>搜尋中...</p></div>';
+
+      const url = new URL(window.location.origin + '/api/search');
+      if (keyword) url.searchParams.set('q', keyword);
+      if (category) url.searchParams.set('category', category);
+
+      try {
+        const res = await fetch(url.toString());
+        const data = await res.json();
+        listEl.innerHTML = data.length
+          ? data.map(s => renderPostCardSearch(s)).join('')
+          : '<div class="empty-state"><p>沒有找到結果</p></div>';
+      } catch (e) {
+        listEl.innerHTML = '<div class="empty-state"><p>搜尋失敗</p></div>';
+      }
+    }
+
+    function applySearchFilters() {
+      loadSearchResults();
+    }
+
+    function renderPostCardSearch(s) {
+      const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
+      const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
+      const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
+      const votesHtml = `
+        <div class="vote-group">
+          <button class="vote-btn" onclick="votePost(${s.id}, 'up')">&#9650;</button>
+          <span class="vote-count">${s.votes || 0}</span>
+          <button class="vote-btn" onclick="votePost(${s.id}, 'down')">&#9660;</button>
+        </div>
+      `;
+      return `
+      <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
+        <div class="post-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
+            <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
+            ${pinBadge}
+            ${statusBadge}
+          </div>
+          <span class="post-time">${escapeHtml(s.time)}</span>
+        </div>
+        <div class="post-text">${escapeHtml(s.opinion)}</div>
+        ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+        <div class="post-meta">
+          ${votesHtml}
+          <span>Replies: ${(s.replies || []).filter(r => !r.deleted).length}</span>
+        </div>
+      </div>
+      `;
+    }
   </script>
 </body>
 </html>
   `);
+});
+
+// ---------- Search API ----------
+app.get('/api/search', (req, res) => {
+  const subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
+  const q = (req.query.q || '').toLowerCase();
+  const category = req.query.category || '';
+  let result = subs;
+  if (q) result = result.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  if (category) result = result.filter(s => s.category === category);
+  result.sort(sortByVotesThenTime);
+  res.json(result);
 });
 
 // ---------- Legacy /submit redirect ----------
@@ -1302,12 +1537,12 @@ app.post('/submit', (req, res) => {
 
   res.send(`
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Secret Submitted</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 - 已提交</title>
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:28px;margin-bottom:14px;">✨</div>
 <h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
-<a href="/" class="btn btn-primary" style="margin-top:16px;">View Secrets</a></div></div></body></html>
+<a href="/" class="btn btn-primary" style="margin-top:16px;">返回首頁</a></div></div></body></html>
   `);
 });
 
@@ -1437,7 +1672,7 @@ app.get('/admin', (req, res) => {
         <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
         <button type="submit">Enter</button>
       </form>
-      <div style="margin-top:24px;"><a class="back-link" href="/">Back to secrets</a></div>
+      <div style="margin-top:24px;"><a class="back-link" href="/">返回首頁</a></div>
     </div>
   </div>
 </body></html>
