@@ -1012,13 +1012,13 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       </a>
     </div>
     <nav class="sidebar-nav">
-      <a class="sidebar-item ${locationPath() === '/' ? 'active' : ''}" href="/">
+      <a class="sidebar-item" href="/">
         <span class="icon">🏠</span><span class="label">首頁</span>
       </a>
-      <a class="sidebar-item ${locationPath() === '/categories' ? 'active' : ''}" href="/categories">
+      <a class="sidebar-item" href="/categories">
         <span class="icon">📂</span><span class="label">分類</span>
       </a>
-      <a class="sidebar-item ${locationPath() === '/post' ? 'active' : ''}" href="/post">
+      <a class="sidebar-item" href="/post">
         <span class="icon">✏️</span><span class="label">發秘密</span>
       </a>
     </nav>
@@ -1054,6 +1054,16 @@ function layout(pageTitle, bodyContent, extraJs = '') {
         document.documentElement.dataset.theme = dark ? 'light' : 'dark';
         localStorage.setItem('theme', dark ? 'light' : 'dark');
         applyTheme();
+      });
+    })();
+
+    // Highlight active sidebar item based on current page
+    (function() {
+      const path = window.location.pathname;
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        if (item.getAttribute('href') === path) {
+          item.classList.add('active');
+        }
       });
     })();
 
