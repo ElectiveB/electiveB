@@ -44,14 +44,6 @@ function sanitizeTags(input) {
     .slice(0, 5);
 }
 
-// ---------- Vote tracking (memory only, no IP storage) ----------
-const voteMap = new Map(); // postId -> { up: count, down: count }
-
-function getVoteMapForPost(postId) {
-  if (!voteMap.has(postId)) voteMap.set(postId, { up: 0, down: 0 });
-  return voteMap.get(postId);
-}
-
 // ---------- Shared CSS ----------
 const css = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -457,61 +449,6 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.vote-btn {
-  background: none;
-  border: 2px solid var(--border);
-  color: var(--muted);
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-  font-weight: 900;
-}
-
-.vote-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: rgba(0,0,0,0.05);
-}
-
-[data-theme="light"] .vote-btn:hover {
-  background: rgba(0,0,0,0.05);
-}
-
-.vote-btn.up-active {
-  background: var(--upvote);
-  color: #fff;
-  border-color: var(--upvote);
-}
-
-.vote-btn.up-active:hover {
-  background: #b91c1c;
-}
-
-.vote-btn.down-active {
-  background: var(--downvote);
-  color: #fff;
-  border-color: var(--downvote);
-}
-
-.vote-btn.down-active:hover {
-  background: #7f1d1d;
-}
-
-.vote-count {
-  font-weight: 900;
-  min-width: 26px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  font-size: 14px;
 }
 
 .admin-actions {
@@ -949,13 +886,7 @@ function renderPostCard(s, isAdmin = false) {
        </div>`
     : '';
 
-  const votesHtml = `
-    <div class="vote-group" id="vote-group-${s.id}">
-      <button class="vote-btn" id="up-${s.id}" onclick="votePost(${s.id}, 'up')">&#9650;</button>
-      <span class="vote-count" id="vote-count-${s.id}">${s.votes || 0}</span>
-      <button class="vote-btn" id="down-${s.id}" onclick="votePost(${s.id}, 'down')">&#9660;</button>
-    </div>
-  `;
+
 
   const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => renderReply(r)).join('');
 
@@ -992,7 +923,6 @@ function renderPostCard(s, isAdmin = false) {
     <div class="post-text">${escapeHtml(s.opinion)}</div>
     ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     <div class="post-meta">
-      ${votesHtml}
       <span>Replies: ${(s.replies || []).filter(r => !r.deleted).length}</span>
       ${adminHtml}
     </div>
@@ -1097,43 +1027,6 @@ function layout(pageTitle, bodyContent, extraJs = '') {
     }
 
     // Voting
-    function getUserVote(postId) {
-      return localStorage.getItem('vote-' + postId) || null;
-    }
-    function setUserVote(postId, type) {
-      if (type === null) localStorage.removeItem('vote-' + postId);
-      else localStorage.setItem('vote-' + postId, type);
-    }
-    function updateVoteUI(postId, newCount, userVote) {
-      const countEl = document.getElementById('vote-count-' + postId);
-      const upBtn = document.getElementById('up-' + postId);
-      const downBtn = document.getElementById('down-' + postId);
-      if (countEl) countEl.textContent = newCount;
-      [upBtn, downBtn].forEach(btn => { if (!btn) return; btn.classList.remove('up-active', 'down-active'); });
-      if (userVote === 'up' && upBtn) upBtn.classList.add('up-active');
-      if (userVote === 'down' && downBtn) downBtn.classList.add('down-active');
-    }
-    async function votePost(postId, type) {
-      const currentVote = getUserVote(postId);
-      let nextVote = null;
-      if (currentVote === null) nextVote = type;
-      else if (currentVote === type) nextVote = null;
-      else nextVote = type;
-      setUserVote(postId, nextVote);
-      try {
-        const res = await fetch('/vote/' + postId + '/' + type, { method: 'POST' });
-        if (!res.ok) { setUserVote(postId, currentVote); return; }
-        const data = await res.json().catch(() => ({}));
-        updateVoteUI(postId, data.votes ?? 0, nextVote);
-      } catch (e) { setUserVote(postId, currentVote); }
-    }
-
-    document.querySelectorAll('[id^="vote-count-"]').forEach(el => {
-      const postId = el.id.replace('vote-count-', '');
-      const saved = getUserVote(postId);
-      updateVoteUI(postId, el.textContent, saved);
-    });
-
     ${extraJs}
   </script>
 </body>
@@ -1299,7 +1192,9 @@ app.get('/categories', (req, res) => {
 app.get('/post', (req, res) => {
   const subs = readSubmissions();
   const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
-  const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>';
+  const predefinedCategories = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'];
+  const allOptions = [...new Set([...allCategories, ...predefinedCategories])];
+  const categoryOptions = allOptions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   const body = `
     <div class="container" style="max-width:520px;">
@@ -1367,22 +1262,6 @@ app.post('/submit', (req, res) => {
 <h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
 <a href="/" class="btn btn-primary" style="margin-top:16px;">返回首頁</a></div></div></body></html>
   `);
-});
-
-// ---------- Vote ----------
-app.post('/vote/:id/:type', (req, res) => {
-  const id = parseInt(req.params.id);
-  const type = req.params.type;
-  const subs = readSubmissions();
-  const sub = subs.find(s => s.id === id);
-  if (!sub) return res.status(404).send('Not found');
-
-  const vm = getVoteMapForPost(id);
-  if (type === 'up') vm.up += 1;
-  else vm.down += 1;
-  sub.votes = (sub.votes || 0) + (type === 'up' ? 1 : -1);
-  writeSubmissions(subs);
-  res.json({ votes: sub.votes });
 });
 
 // ---------- Student Reply ----------
@@ -1628,7 +1507,7 @@ app.get('/admin', (req, res) => {
         <div class="form-group">
           <label>Category</label>
           <select name="category" id="editCategory">
-            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
+            ${[...new Set([...allCategories, 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'])].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
           </select>
         </div>
         <div class="modal-actions">
@@ -1756,7 +1635,7 @@ app.get('/admin', (req, res) => {
         <div class="form-group">
           <label>Category</label>
           <select name="category" id="editCategory">
-            ${allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') || '<option value="General">General</option>'}
+            ${[...new Set([...allCategories, 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'])].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
           </select>
         </div>
         <div class="modal-actions">
