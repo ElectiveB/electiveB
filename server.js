@@ -9,7 +9,7 @@ function asyncRoute(handler) {
 }
 const categories = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers', 'General'];
 function nextId(submissions) {
-  return submissions.reduce((highest, item) => Math.max(highest, Number(item.id) || 0), 0) + 1;
+  return Math.max(Date.now(), submissions.reduce((highest, item) => Math.max(highest, Number(item.id) || 0), 0) + 1);
 }
 app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 app.use(express.json({ limit: '16kb' }));
@@ -1556,8 +1556,10 @@ app.post('/delete/:id', asyncRoute(async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
   const subs = req.submissions;
-  const sub = subs.find(s => s.id === id);
-  if (sub) sub.deleted = true;
+  const index = subs.findIndex(s => s.id === id);
+  if (index === -1) return res.status(404).send('Not found');
+  // Remove the opinion and its nested comments from persistent storage.
+  subs.splice(index, 1);
   await writeSubmissions(req, subs);
   res.redirect(`/admin`);
 }));
@@ -1869,7 +1871,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
     function togglePost(id) { moderate('toggle', id); }
     function togglePin(id) { moderate('pin', id); }
     function deletePost(id) {
-      if (!confirm('Delete this secret entirely?')) return;
+      if (!confirm('Permanently delete this opinion and all its comments?')) return;
       moderate('delete', id);
     }
     function openEditModal(id) {

@@ -64,6 +64,7 @@ test('public feed and authenticated moderation', async () => {
     assert.match(compose, /name="title"/);
     assert.doesNotMatch(compose, /§\{tagPicker/);
     assert.equal((await post('/submit', { title: 'Library hours', opinion: 'Test secret', category: 'Grade 8', tags: 'library' })).status, 200);
+    const id = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'))[0].id;
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
     const login = await post('/admin/login', { key: 'test-secret-long-enough' });
     const cookie = login.headers.get('set-cookie').split(';')[0];
@@ -74,12 +75,12 @@ test('public feed and authenticated moderation', async () => {
     assert.match(titleCell, /class="title-button"[^>]*>Library hours<\/button>/);
     assert.doesNotMatch(titleCell, /Test secret/);
     checkScripts(admin);
-    assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
+    assert.equal((await post('/toggle/' + id, {}, cookie)).status, 302);
     const byTitle = await (await fetch(base + '/api/search?q=Library%20hours')).json();
     assert.equal(byTitle[0].title, 'Library hours');
     assert.match(await (await fetch(base)).text(), /class="post-title">Library hours/);
     assert.equal((await (await fetch(base + '/api/search?q=Test')).json()).length, 1);
-    assert.equal((await post('/posts/1/reply', {
+    assert.equal((await post('/posts/' + id + '/reply', {
       reply: 'A reply\nwith another line', title: 'Ignored title', tags: 'ignored'
     })).status, 302);
     const found = await (await fetch(base + '/api/search?q=another%20reply')).json();
@@ -101,10 +102,12 @@ test('public feed and authenticated moderation', async () => {
     const updatedAdmin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
     checkScripts(updatedAdmin);
     assert.match(updatedAdmin, /overflow-wrap:anywhere/);
-    assert.equal((await post('/edit/1', { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
-    assert.equal((await post('/reply/1', { reply: 'Admin response' }, cookie)).status, 302);
-    assert.equal((await post('/pin/1', {}, cookie)).status, 302);
-    assert.equal((await post('/delete/1', {}, cookie)).status, 302);
+    assert.equal((await post('/edit/' + id, { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
+    assert.equal((await post('/reply/' + id, { reply: 'Admin response' }, cookie)).status, 302);
+    assert.equal((await post('/pin/' + id, {}, cookie)).status, 302);
+    assert.equal((await post('/delete/' + id, {}, cookie)).status, 302);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')), []);
+    assert.equal((await post('/delete/' + id, {}, cookie)).status, 404);
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
   } finally {
     const stopped = new Promise(resolve => child.once('close', resolve));
