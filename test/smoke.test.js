@@ -57,7 +57,20 @@ test('public feed and authenticated moderation', async () => {
     checkScripts(admin);
     assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
     assert.equal((await (await fetch(base + '/api/search?q=Test')).json()).length, 1);
-    assert.equal((await post('/posts/1/reply', { reply: 'A reply' })).status, 302);
+    assert.equal((await post('/posts/1/reply', {
+      reply: 'A reply\nwith another line', title: 'Student title', tags: 'library, lunch'
+    })).status, 302);
+    const found = await (await fetch(base + '/api/search?q=Student%20title')).json();
+    assert.equal(found.length, 1);
+    assert.equal(found[0].replies[0].title, 'Student title');
+    assert.deepEqual(found[0].replies[0].tags, ['library', 'lunch']);
+    assert.equal((await (await fetch(base + '/api/search?q=library')).json()).length, 1);
+    const updatedHome = await (await fetch(base)).text();
+    assert.match(updatedHome, /Student title/);
+    assert.match(updatedHome, /<option value="library">/);
+    const updatedAdmin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
+    checkScripts(updatedAdmin);
+    assert.match(updatedAdmin, /overflow-wrap:anywhere/);
     assert.equal((await post('/edit/1', { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
     assert.equal((await post('/pin/1', {}, cookie)).status, 302);
     assert.equal((await post('/delete/1', {}, cookie)).status, 302);

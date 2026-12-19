@@ -42,6 +42,32 @@ function sanitizeTags(input) {
     .filter(t => t.length > 0)
     .slice(0, 5);
 }
+function cleanTags(input) {
+  const tags = sanitizeTags(typeof input === 'string' ? input.slice(0, 250) : '')
+    .map(tag => tag.slice(0, 40));
+  return [...new Set(tags)];
+}
+function availableTags(subs) {
+  const tags = new Set();
+  function collect(item) {
+    if (item.deleted || item.approved === false) return;
+    (item.tags || []).forEach(tag => tags.add(tag));
+    (item.replies || []).forEach(collect);
+  }
+  subs.filter(s => s.approved === true && !s.deleted).forEach(collect);
+  return [...tags].sort((a, b) => a.localeCompare(b));
+}
+function tagPicker(tags) {
+  return tags.length ? `<select class="tag-picker" aria-label="Select an existing tag"><option value="">Select an existing tag</option>${tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('')}</select>` : '';
+}
+function replyFields(tags) {
+  return `
+    <input type="text" name="title" maxlength="100" placeholder="Reply title (optional)" aria-label="Reply title">
+    <textarea name="reply" maxlength="2000" rows="3" required placeholder="Write a reply..." aria-label="Reply"></textarea>
+    <input type="text" name="tags" maxlength="250" placeholder="Tags, comma-separated" aria-label="Reply tags">
+    ${tagPicker(tags)}
+  `;
+}
 
 // ---------- Shared CSS ----------
 const css = `
@@ -500,7 +526,18 @@ body {
   color: var(--text);
   white-space: pre-wrap;
   line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
+
+.reply-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.reply-form input, .reply-form textarea, .tag-picker {
+  width: 100%; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text); font: inherit;
+}
+.reply-title { font-weight: 700; overflow-wrap: anywhere; }
+.reply .post-tags { margin-top: 8px; }
+#detailContent { min-width: 0; overflow-wrap: anywhere; }
 
 .empty-state {
   text-align: center;
@@ -865,14 +902,16 @@ function renderReply(r, depth = 0) {
       <span>Anonymous</span>
       <span>${escapeHtml(r.time)}</span>
     </div>
+    ${r.title ? `<div class="reply-title">${escapeHtml(r.title)}</div>` : ''}
     <div class="reply-text">${escapeHtml(r.opinion)}</div>
+    ${r.tags?.length ? `<div class="post-tags">${r.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     ${(r.replies || []).filter(child => !child.deleted).map(child => renderReply(child, depth + 1)).join('')}
   </div>
   `;
 }
 
 // ---------- Render Post Card ----------
-function renderPostCard(s, isAdmin = false) {
+function renderPostCard(s, isAdmin = false, tags = []) {
   const categoryClass = '';
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
   const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
@@ -901,8 +940,8 @@ function renderPostCard(s, isAdmin = false) {
     : `
       <div class="replies">
         ${repliesHtml}
-        <form action="/posts/${s.id}/reply" method="POST" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" name="reply" maxlength="2000" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px; min-width:150px;">
+        <form class="reply-form" action="/posts/${s.id}/reply" method="POST">
+          ${replyFields(tags)}
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
       </div>
@@ -1026,6 +1065,18 @@ function layout(pageTitle, bodyContent, extraJs = '') {
     }
 
     sidebarToggle.addEventListener('click', toggleSidebar);
+    document.addEventListener('change', event => {
+      const picker = event.target;
+      if (!picker.matches('.tag-picker') || !picker.value) return;
+      const field = picker.closest('form')?.querySelector('[name="tags"]');
+      if (!field) return;
+      const tags = field.value.split(/[,;，]+/).map(t => t.trim()).filter(Boolean);
+      if (!tags.includes(picker.value) && tags.length < 5) {
+        const value = [...tags, picker.value].join(', ');
+        if (value.length <= 250) field.value = value;
+      }
+      picker.value = '';
+    });
     // Page-specific scripts
     ${extraJs}
   </script>
@@ -1040,7 +1091,7 @@ function locationPath() {
 // ---------- Home Page (student submissions only, NO filters/search) ----------
 app.get('/', asyncRoute(async (req, res) => {
   const subs = req.submissions;
-  const allTags = [...new Set(subs.filter(s => s.approved && !s.deleted).flatMap(s => s.tags || []))];
+  const allTags = availableTags(subs);
 
   const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
@@ -1052,7 +1103,7 @@ app.get('/', asyncRoute(async (req, res) => {
   const feedSubs = [...pinned, ...unpinned];
 
   const postsHtml = feedSubs.length
-    ? feedSubs.map(s => renderPostCard(s, false)).join('')
+    ? feedSubs.map(s => renderPostCard(s, false, allTags)).join('')
     : '<div class="empty-state"><p>沒有秘密</p><p style="font-size:14px;font-weight:400;">第一個發表秘密的人是你。</p></div>';
 
   const body = `
@@ -1156,6 +1207,10 @@ app.get('/categories', asyncRoute(async (req, res) => {
       function applySearchFilters() {
         loadSearchResults();
       }
+      document.getElementById('searchKeyword').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); applySearchFilters(); }
+      });
+      document.getElementById('searchCategoryFilter').addEventListener('change', applySearchFilters);
 
       function renderPostCardSearch(s) {
         const categoryClass = '';
@@ -1175,7 +1230,7 @@ app.get('/categories', asyncRoute(async (req, res) => {
           (s.tags && s.tags.length ? '<div class="post-tags">' + s.tags.map(t => '<span class="tag">#' + escapeHtml(t) + '</span>').join('') + '</div>' : '') +
           '<div class="post-meta">' +
             votesHtml +
-            '<span>Replies: ' + (s.replies || []).filter(r => !r.deleted).length + '</span>' +
+            '<a href="/#post-' + s.id + '">View post and replies (' + (s.replies || []).filter(r => !r.deleted).length + ')</a>' +
           '</div>' +
         '</div>';
       }
@@ -1217,6 +1272,7 @@ app.get('/post', asyncRoute(async (req, res) => {
           <div style="margin-bottom:24px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">Tags (comma-separated)</label>
             <input type="text" name="tags" placeholder="urgent, suggestion, complaint" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--bg);color:var(--text);">
+            §{tagPicker(availableTags(subs))}
           </div>
           <button class="btn btn-primary" type="submit" style="width:100%;padding:14px;font-size:15px;font-weight:900;">發表秘密</button>
         </form>
@@ -1238,7 +1294,7 @@ app.post('/submit', asyncRoute(async (req, res) => {
   const opinion = typeof req.body.opinion === 'string' ? req.body.opinion.trim() : '';
   const category = categories.includes(req.body.category) ? req.body.category : 'General';
   if (!opinion || opinion.length > 4000) return res.status(400).send('Enter 1–4000 characters.');
-  const tags = sanitizeTags(typeof req.body.tags === 'string' ? req.body.tags.slice(0, 250) : '').map(t => t.slice(0, 40));
+  const tags = cleanTags(req.body.tags);
   const newSub = {
     id: nextId(subs),
     anonymous: true,
@@ -1281,6 +1337,8 @@ app.post('/posts/:id/reply', asyncRoute(async (req, res) => {
     name: 'Anonymous',
     anonymous: true,
     opinion: replyText,
+    title: typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 100) : '',
+    tags: cleanTags(req.body.tags),
     time: new Date().toLocaleString(),
     approved: true,
     deleted: false,
@@ -1338,6 +1396,8 @@ app.post('/reply/:id', asyncRoute(async (req, res) => {
     name: 'Admin',
     anonymous: false,
     opinion: replyText,
+    title: typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 100) : '',
+    tags: cleanTags(req.body.tags),
     time: new Date().toLocaleString(),
     approved: true,
     deleted: false,
@@ -1366,10 +1426,16 @@ app.post('/edit/:id', asyncRoute(async (req, res) => {
 // ---------- Search API ----------
 app.get('/api/search', asyncRoute(async (req, res) => {
   const subs = req.submissions.filter(s => !s.deleted && s.approved === true);
-  const q = typeof req.query.q === 'string' ? req.query.q.toLowerCase() : '';
+  const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
+  const q = typeof req.query.q === 'string' ? normalize(req.query.q.trim()) : '';
   const category = typeof req.query.category === 'string' ? req.query.category : '';
   let result = subs;
-  if (q) result = result.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
+  function matches(item) {
+    if (item.deleted || item.approved === false) return false;
+    return [item.opinion, item.title, item.category, ...(item.tags || [])]
+      .some(value => normalize(value).includes(q)) || (item.replies || []).some(matches);
+  }
+  if (q) result = result.filter(matches);
   if (category) result = result.filter(s => s.category === category);
   result.sort(sortByVotesThenTime);
   res.json(result.map(({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies }) =>
@@ -1496,8 +1562,11 @@ app.get('/admin', asyncRoute(async (req, res) => {
       <h3 style="margin-bottom:16px;">Secret Details</h3>
       <div id="detailContent">
       </div>
-      <form id="adminReplyForm" method="POST" style="display:flex;gap:8px;margin-top:16px;">
-        <input name="reply" maxlength="2000" required placeholder="Write an admin reply" style="flex:1;min-width:0;padding:10px;">
+      <form id="adminReplyForm" class="reply-form" method="POST">
+        <input name="title" maxlength="100" placeholder="Reply title (optional)">
+        <textarea name="reply" maxlength="2000" required placeholder="Write an admin reply"></textarea>
+        <input name="tags" maxlength="250" placeholder="Tags, comma-separated">
+        ${tagPicker(availableTags(req.submissions))}
         <button class="btn btn-primary" type="submit">Reply</button>
       </form>
     </div>
@@ -1529,6 +1598,18 @@ app.get('/admin', asyncRoute(async (req, res) => {
   </div>
 
   <script>
+    document.addEventListener('change', event => {
+      const picker = event.target;
+      if (!picker.matches('.tag-picker') || !picker.value) return;
+      const field = picker.closest('form')?.querySelector('[name="tags"]');
+      if (!field) return;
+      const tags = field.value.split(/[,;，]+/).map(t => t.trim()).filter(Boolean);
+      if (!tags.includes(picker.value) && tags.length < 5) {
+        const value = [...tags, picker.value].join(', ');
+        if (value.length <= 250) field.value = value;
+      }
+      picker.value = '';
+    });
     document.getElementById('themeToggle')?.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
@@ -1563,7 +1644,9 @@ app.get('/admin', asyncRoute(async (req, res) => {
             <div class="reply-header" style="font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
               <span>Anonymous</span><span>\${escapeHtml(r.time)}</span>
             </div>
-            <div class="reply-text" style="color:var(--text);white-space:pre-wrap;">\${escapeHtml(r.opinion)}</div>
+            <div class="reply-title">\${escapeHtml(r.title || '')}</div>
+            <div class="reply-text" style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;">\${escapeHtml(r.opinion)}</div>
+            <div class="post-tags">\${(r.tags || []).map(t => '<span class="tag">#' + escapeHtml(t) + '</span>').join('')}</div>
           </div>
         \`).join('');
       } else {
