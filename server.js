@@ -15,6 +15,7 @@ app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 app.use(express.json({ limit: '16kb' }));
 installSecurity(app);
 app.get('/logo.jpg', (req, res) => res.sendFile(path.join(__dirname, 'logo.jpg')));
+app.get('/website-icon.png', (req, res) => res.sendFile(path.join(__dirname, 'website-icon.png')));
 const postingLimits = new Map();
 app.use((req, res, next) => {
   if (req.method !== 'POST' || !(req.path === '/submit' || /^\/posts\/\d+\/reply$/.test(req.path))) return next();
@@ -1225,6 +1226,7 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   return `<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+  <link rel="icon" type="image/png" href="/website-icon.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${escapeHtml(pageTitle)} - 校草討伐區</title>
@@ -1235,7 +1237,7 @@ function layout(pageTitle, bodyContent, extraJs = '') {
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <a class="logo" href="/">
-        <img src="/logo.jpg" alt="Logo" class="logo-img">
+        <img src="/website-icon.png" alt="Logo" class="logo-img">
         <span class="logo-text">校草討伐區</span>
       </a>
     </div>
@@ -1516,6 +1518,7 @@ app.post('/submit', asyncRoute(async (req, res) => {
   res.send(`
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 - 已提交</title>
+<link rel="icon" type="image/png" href="/website-icon.png">
 <style>${css}</style></head>
 <body><div class="container" style="max-width:420px;"><div class="card" style="text-align:center;">
 <div style="font-size:28px;margin-bottom:14px;">✨</div>
@@ -1735,6 +1738,7 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
   res.send(`
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>校草討伐區 管理</title>
+<link rel="icon" type="image/png" href="/website-icon.png">
 <style>${css}</style>
 <style>
   .admin-page-container { max-width:1400px; margin:0 auto; padding:32px 20px; }

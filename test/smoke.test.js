@@ -42,6 +42,10 @@ test('public feed and authenticated moderation', async () => {
       for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
     };
     const home = await (await fetch(base)).text();
+    assert.match(home, /rel="icon" type="image\/png" href="\/website-icon.png"/);
+    const icon = await fetch(base + '/website-icon.png');
+    assert.equal(icon.status, 200);
+    assert.match(icon.headers.get('content-type'), /image\/png/);
     assert.match(home, /校草討伐區/);
     checkScripts(home);
     checkScripts(await (await fetch(base + '/categories')).text());
