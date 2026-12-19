@@ -48,7 +48,7 @@ test('public feed and authenticated moderation', async () => {
     assert.equal((await fetch(base + '/server.js')).status, 404);
     assert.equal((await fetch(base + '/submissions.json')).status, 404);
     assert.equal((await post('/toggle/1')).status, 403);
-    assert.equal((await post('/submit', { opinion: 'Test secret', category: 'Grade 8' })).status, 200);
+    assert.equal((await post('/submit', { opinion: 'Test secret', category: 'Grade 8', tags: 'library' })).status, 200);
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
     const login = await post('/admin/login', { key: 'test-secret-long-enough' });
     const cookie = login.headers.get('set-cookie').split(';')[0];
@@ -58,16 +58,20 @@ test('public feed and authenticated moderation', async () => {
     assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
     assert.equal((await (await fetch(base + '/api/search?q=Test')).json()).length, 1);
     assert.equal((await post('/posts/1/reply', {
-      reply: 'A reply\nwith another line', title: 'Student title', tags: 'library, lunch'
+      reply: 'A reply\nwith another line', title: 'Ignored title', tags: 'ignored'
     })).status, 302);
-    const found = await (await fetch(base + '/api/search?q=Student%20title')).json();
+    const found = await (await fetch(base + '/api/search?q=another%20reply')).json();
     assert.equal(found.length, 1);
-    assert.equal(found[0].replies[0].title, 'Student title');
-    assert.deepEqual(found[0].replies[0].tags, ['library', 'lunch']);
+    assert.equal(found[0].replies[0].title, undefined);
+    assert.equal(found[0].replies[0].tags, undefined);
     assert.equal((await (await fetch(base + '/api/search?q=library')).json()).length, 1);
     const updatedHome = await (await fetch(base)).text();
-    assert.match(updatedHome, /Student title/);
-    assert.match(updatedHome, /<option value="library">/);
+    assert.match(updatedHome, /another line/);
+    assert.doesNotMatch(updatedHome, /name="title"/);
+    const searchPage = await (await fetch(base + '/?q=another%20reply')).text();
+    assert.match(searchPage, /another line/);
+    const missingPage = await (await fetch(base + '/?q=missingword')).text();
+    assert.doesNotMatch(missingPage, /class="post-text">Test secret/);
     const updatedAdmin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
     checkScripts(updatedAdmin);
     assert.match(updatedAdmin, /overflow-wrap:anywhere/);

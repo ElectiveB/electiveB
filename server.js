@@ -48,27 +48,30 @@ function cleanTags(input) {
   return [...new Set(tags)];
 }
 function availableTags(subs) {
-  const tags = new Set();
-  function collect(item) {
-    if (item.deleted || item.approved === false) return;
-    (item.tags || []).forEach(tag => tags.add(tag));
-    (item.replies || []).forEach(collect);
+  return [...new Set(subs.filter(s => s.approved && !s.deleted).flatMap(s => s.tags || []))]
+    .sort((a, b) => a.localeCompare(b));
+}
+function matchesSearch(post, query) {
+  const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const texts = [post.opinion, post.category, ...(post.tags || [])];
+  function collect(replies) {
+    for (const reply of replies || []) {
+      if (reply.deleted || reply.approved === false) continue;
+      texts.push(reply.opinion);
+      collect(reply.replies);
+    }
   }
-  subs.filter(s => s.approved === true && !s.deleted).forEach(collect);
-  return [...tags].sort((a, b) => a.localeCompare(b));
+  collect(post.replies);
+  const content = texts.map(normalize).join(' ');
+  return terms.every(term => content.includes(term));
 }
 function tagPicker(tags) {
   return tags.length ? `<select class="tag-picker" aria-label="Select an existing tag"><option value="">Select an existing tag</option>${tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('')}</select>` : '';
 }
-function replyFields(tags) {
-  return `
-    <input type="text" name="title" maxlength="100" placeholder="Reply title (optional)" aria-label="Reply title">
-    <textarea name="reply" maxlength="2000" rows="3" required placeholder="Write a reply..." aria-label="Reply"></textarea>
-    <input type="text" name="tags" maxlength="250" placeholder="Tags, comma-separated" aria-label="Reply tags">
-    ${tagPicker(tags)}
-  `;
+function replyFields() {
+  return '<textarea name="reply" maxlength="2000" rows="3" required placeholder="Write a comment..." aria-label="Comment"></textarea>';
 }
-
 // ---------- Shared CSS ----------
 const css = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -902,9 +905,7 @@ function renderReply(r, depth = 0) {
       <span>Anonymous</span>
       <span>${escapeHtml(r.time)}</span>
     </div>
-    ${r.title ? `<div class="reply-title">${escapeHtml(r.title)}</div>` : ''}
     <div class="reply-text">${escapeHtml(r.opinion)}</div>
-    ${r.tags?.length ? `<div class="post-tags">${r.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     ${(r.replies || []).filter(child => !child.deleted).map(child => renderReply(child, depth + 1)).join('')}
   </div>
   `;
@@ -1095,7 +1096,9 @@ app.get('/', asyncRoute(async (req, res) => {
 
   const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
+  const query = typeof req.query.q === 'string' ? req.query.q.slice(0, 200).trim() : '';
   const approvedSubs = subs.filter(s => !s.deleted && s.approved === true)
+    .filter(s => !query || matchesSearch(s, query))
     .filter(s => !req.query.category || s.category === req.query.category)
     .filter(s => !req.query.tag || (s.tags || []).includes(req.query.tag));
   const pinned = approvedSubs.filter(s => s.pinned === true);
@@ -1104,7 +1107,9 @@ app.get('/', asyncRoute(async (req, res) => {
 
   const postsHtml = feedSubs.length
     ? feedSubs.map(s => renderPostCard(s, false, allTags)).join('')
-    : '<div class="empty-state"><p>沒有秘密</p><p style="font-size:14px;font-weight:400;">第一個發表秘密的人是你。</p></div>';
+    : query
+      ? '<div class="empty-state"><p>No matching opinions or comments. Try another keyword.</p></div>'
+      : '<div class="empty-state"><p>沒有秘密</p><p style="font-size:14px;font-weight:400;">第一個發表秘密的人是你。</p></div>';
 
   const body = `
     <div class="container">
@@ -1113,7 +1118,18 @@ app.get('/', asyncRoute(async (req, res) => {
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
       <p class="tagline">匿名發表你的秘密。</p>
-      <h2 class="section-title">所有秘密</h2>
+      <form action="/" method="GET" class="search-filters">
+        <label for="homeSearch">Search opinions and comments</label>
+        <input id="homeSearch" name="q" maxlength="200" value="${escapeHtml(query)}" placeholder="Keyword or tag">
+        <select name="category" aria-label="Category">
+          <option value="">All categories</option>
+          ${categories.map(c => `<option value="${escapeHtml(c)}" ${req.query.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+        </select>
+        ${req.query.tag && typeof req.query.tag === 'string' ? `<input type="hidden" name="tag" value="${escapeHtml(req.query.tag)}">` : ''}
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a href="/">Clear</a>
+      </form>
+      <h2 class="section-title">${query ? 'Search results' : '所有秘密'}</h2>
       <div class="posts-list" id="postsList">${postsHtml}</div>
     </div>
   `;
@@ -1158,87 +1174,9 @@ app.get('/categories', asyncRoute(async (req, res) => {
         ${tagChips || '<span style="color:var(--muted);font-size:13px;">No tags yet.</span>'}
       </div>
 
-      <div class="search-section">
-        <div class="content-header">
-          <a class="logo" href="/">校草討伐區</a>
-          <button class="theme-toggle" id="themeToggle">🌓</button>
-        </div>
-        <h3 class="search-section-title">搜尋秘密</h3>
-        <div class="search-filters">
-          <div class="filter-group">
-            <label>Keyword</label>
-            <input type="text" id="searchKeyword" placeholder="Search secrets...">
-          </div>
-          <div class="filter-group">
-            <label>Category</label>
-            <select id="searchCategoryFilter"><option value="">All</option>${categoryOptions}</select>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="applySearchFilters()">Search</button>
-        </div>
-      </div>
-      <h3 class="search-results-title">搜尋結果</h3>
-      <div class="posts-list" id="searchPostsList"></div>
+      <p><a href="/?search=1">Search opinions and comments</a></p>
     </div>
-
-    <script>
-      ${escapeHtml.toString()}
-      async function loadSearchResults() {
-        const keyword = document.getElementById('searchKeyword')?.value || '';
-        const category = document.getElementById('searchCategoryFilter')?.value || '';
-        const listEl = document.getElementById('searchPostsList');
-        if (!listEl) return;
-        listEl.innerHTML = '<div class="empty-state"><p>搜尋中...</p></div>';
-
-        const url = new URL(window.location.origin + '/api/search');
-        if (keyword) url.searchParams.set('q', keyword);
-        if (category) url.searchParams.set('category', category);
-
-        try {
-          const res = await fetch(url.toString());
-          const data = await res.json();
-          listEl.innerHTML = data.length
-            ? data.map(s => renderPostCardSearch(s)).join('')
-            : '<div class="empty-state"><p>沒有找到結果</p></div>';
-        } catch (e) {
-          listEl.innerHTML = '<div class="empty-state"><p>搜尋失敗</p></div>';
-        }
-      }
-
-      function applySearchFilters() {
-        loadSearchResults();
-      }
-      document.getElementById('searchKeyword').addEventListener('keydown', event => {
-        if (event.key === 'Enter') { event.preventDefault(); applySearchFilters(); }
-      });
-      document.getElementById('searchCategoryFilter').addEventListener('change', applySearchFilters);
-
-      function renderPostCardSearch(s) {
-        const categoryClass = '';
-        const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
-        const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
-        const votesHtml = '';
-        return '<div class="post ' + (s.pinned ? 'pinned' : '') + ' ' + (s.approved === false ? 'pending' : '') + ' ' + (s.deleted ? 'hidden' : '') + '" id="post-' + s.id + '">' +
-          '<div class="post-header">' +
-            '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>' +
-              '<span class="post-category ' + categoryClass + '">' + escapeHtml(s.category || 'General') + '</span>' +
-              pinBadge + statusBadge +
-            '</div>' +
-            '<span class="post-time">' + escapeHtml(s.time) + '</span>' +
-          '</div>' +
-          '<div class="post-text">' + escapeHtml(s.opinion) + '</div>' +
-          (s.tags && s.tags.length ? '<div class="post-tags">' + s.tags.map(t => '<span class="tag">#' + escapeHtml(t) + '</span>').join('') + '</div>' : '') +
-          '<div class="post-meta">' +
-            votesHtml +
-            '<a href="/#post-' + s.id + '">View post and replies (' + (s.replies || []).filter(r => !r.deleted).length + ')</a>' +
-          '</div>' +
-        '</div>';
-      }
-
-      loadSearchResults();
-    </script>
   `;
-
   res.send(layout('分類', body));
 }));
 
@@ -1337,8 +1275,6 @@ app.post('/posts/:id/reply', asyncRoute(async (req, res) => {
     name: 'Anonymous',
     anonymous: true,
     opinion: replyText,
-    title: typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 100) : '',
-    tags: cleanTags(req.body.tags),
     time: new Date().toLocaleString(),
     approved: true,
     deleted: false,
@@ -1396,8 +1332,6 @@ app.post('/reply/:id', asyncRoute(async (req, res) => {
     name: 'Admin',
     anonymous: false,
     opinion: replyText,
-    title: typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 100) : '',
-    tags: cleanTags(req.body.tags),
     time: new Date().toLocaleString(),
     approved: true,
     deleted: false,
@@ -1426,16 +1360,9 @@ app.post('/edit/:id', asyncRoute(async (req, res) => {
 // ---------- Search API ----------
 app.get('/api/search', asyncRoute(async (req, res) => {
   const subs = req.submissions.filter(s => !s.deleted && s.approved === true);
-  const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
-  const q = typeof req.query.q === 'string' ? normalize(req.query.q.trim()) : '';
+  const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 200).trim() : '';
   const category = typeof req.query.category === 'string' ? req.query.category : '';
-  let result = subs;
-  function matches(item) {
-    if (item.deleted || item.approved === false) return false;
-    return [item.opinion, item.title, item.category, ...(item.tags || [])]
-      .some(value => normalize(value).includes(q)) || (item.replies || []).some(matches);
-  }
-  if (q) result = result.filter(matches);
+  let result = q ? subs.filter(s => matchesSearch(s, q)) : subs;
   if (category) result = result.filter(s => s.category === category);
   result.sort(sortByVotesThenTime);
   res.json(result.map(({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies }) =>
@@ -1563,10 +1490,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
       <div id="detailContent">
       </div>
       <form id="adminReplyForm" class="reply-form" method="POST">
-        <input name="title" maxlength="100" placeholder="Reply title (optional)">
         <textarea name="reply" maxlength="2000" required placeholder="Write an admin reply"></textarea>
-        <input name="tags" maxlength="250" placeholder="Tags, comma-separated">
-        ${tagPicker(availableTags(req.submissions))}
         <button class="btn btn-primary" type="submit">Reply</button>
       </form>
     </div>
@@ -1644,9 +1568,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
             <div class="reply-header" style="font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
               <span>Anonymous</span><span>\${escapeHtml(r.time)}</span>
             </div>
-            <div class="reply-title">\${escapeHtml(r.title || '')}</div>
             <div class="reply-text" style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;">\${escapeHtml(r.opinion)}</div>
-            <div class="post-tags">\${(r.tags || []).map(t => '<span class="tag">#' + escapeHtml(t) + '</span>').join('')}</div>
           </div>
         \`).join('');
       } else {
