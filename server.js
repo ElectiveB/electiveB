@@ -54,7 +54,7 @@ function availableTags(subs) {
 function matchesSearch(post, query) {
   const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
-  const texts = [post.opinion, post.category, ...(post.tags || [])];
+  const texts = [post.title, post.opinion, post.category, ...(post.tags || [])];
   function collect(replies) {
     for (const reply of replies || []) {
       if (reply.deleted || reply.approved === false) continue;
@@ -422,6 +422,7 @@ body {
   margin-left: auto;
 }
 
+.post-title { font-size: 21px; font-weight: 800; margin-bottom: 8px; overflow-wrap: anywhere; }
 .post-text {
   font-size: 17px;
   color: var(--text);
@@ -978,6 +979,7 @@ function renderPostCard(s, isAdmin = false, tags = []) {
       </div>
       <span class="post-time">${escapeHtml(s.time)}</span>
     </div>
+    ${s.title ? `<h3 class="post-title">${escapeHtml(s.title)}</h3>` : ''}
     <div class="post-text">${escapeHtml(s.opinion)}</div>
     ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     <div class="post-meta">
@@ -1200,7 +1202,7 @@ app.get('/categories', asyncRoute(async (req, res) => {
       </form>
       ${showResults ? `<section><h2>Search results</h2>
         ${results.length ? results.map(s => `<div class="card">
-          <a href="/#post-${s.id}">${escapeHtml(s.opinion)}</a>
+          <a href="/#post-${s.id}">${escapeHtml(s.title || s.opinion)}</a>
           ${query && countComments(s.replies) ? `<details class="comment-thread">
             <summary>Show ${countComments(s.replies)} hidden comments</summary>
             ${(s.replies || []).filter(r => !r.deleted && r.approved !== false).map(r => renderReply(r)).join('')}
@@ -1236,13 +1238,17 @@ app.get('/post', asyncRoute(async (req, res) => {
             </select>
           </div>
           <div style="margin-bottom:18px;">
+            <label for="opinionTitle">Opinion title (optional)</label>
+            <input id="opinionTitle" name="title" maxlength="120" placeholder="Enter a title" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);">
+          </div>
+          <div style="margin-bottom:18px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">What's on your mind?</label>
             <textarea name="opinion" rows="4" maxlength="4000" required placeholder="Share your secret..." style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
           </div>
           <div style="margin-bottom:24px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">Tags (comma-separated)</label>
             <input type="text" name="tags" placeholder="urgent, suggestion, complaint" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--bg);color:var(--text);">
-            §{tagPicker(availableTags(subs))}
+            ${tagPicker(availableTags(subs))}
           </div>
           <button class="btn btn-primary" type="submit" style="width:100%;padding:14px;font-size:15px;font-weight:900;">發表秘密</button>
         </form>
@@ -1269,6 +1275,7 @@ app.post('/submit', asyncRoute(async (req, res) => {
     id: nextId(subs),
     anonymous: true,
     opinion,
+    title: typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 120) : '',
     category,
     tags: tags,
     time: new Date().toLocaleString(),
@@ -1383,6 +1390,7 @@ app.post('/edit/:id', asyncRoute(async (req, res) => {
     const opinion = typeof req.body.opinion === 'string' ? req.body.opinion.trim() : '';
     if (!opinion || opinion.length > 4000) return res.status(400).send('Enter 1–4000 characters.');
     sub.opinion = opinion;
+    sub.title = typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 120) : (sub.title || '');
     sub.category = categories.includes(req.body.category) ? req.body.category : 'General';
     await writeSubmissions(req, subs);
   }
@@ -1397,8 +1405,8 @@ app.get('/api/search', asyncRoute(async (req, res) => {
   let result = q ? subs.filter(s => matchesSearch(s, q)) : subs;
   if (category) result = result.filter(s => s.category === category);
   result.sort(sortByVotesThenTime);
-  res.json(result.map(({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies }) =>
-    ({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies })));
+  res.json(result.map(({ id, title, opinion, category, tags, time, pinned, approved, deleted, votes, replies }) =>
+    ({ id, title, opinion, category, tags, time, pinned, approved, deleted, votes, replies })));
 }));
 
 // ---------- Admin Login Page ----------
@@ -1452,6 +1460,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
     <tr id="post-data-${s.id}" style="cursor:pointer;" onclick="openDetail(${s.id})"
         data-id="${s.id}"
         data-name="Anonymous"
+        data-title="${escapeHtml(s.title || '')}"
         data-opinion="${escapeHtml(s.opinion)}"
         data-category="${escapeHtml(s.category || 'General')}"
         data-time="${escapeHtml(s.time)}"
@@ -1461,7 +1470,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
         data-replies="${escapeHtml(JSON.stringify((s.replies || []).filter(r => !r.deleted)))}">
       <td>#${s.id}</td>
       <td><strong style="color:var(--muted)">Anonymous</strong></td>
-      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${preview}</td>
+      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${s.title ? `<strong>${escapeHtml(s.title)}</strong><br>` : ''}${preview}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
       <td>${statusBadge}${pinBadge}</td>
@@ -1536,6 +1545,10 @@ app.get('/admin', asyncRoute(async (req, res) => {
       <form id="editForm" action="" method="POST">
         <input type="hidden" name="id" id="editId">
         <div class="form-group">
+          <label for="editTitle">Opinion title</label>
+          <input type="text" name="title" id="editTitle" maxlength="120">
+        </div>
+        <div class="form-group">
           <label>Secret text</label>
           <textarea name="opinion" id="editOpinion" required></textarea>
         </div>
@@ -1581,6 +1594,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
       document.getElementById('adminReplyForm').action = '/reply/' + id;
       document.getElementById('adminReplyForm').reset();
 
+      const title = row.dataset.title || '';
       const name = row.dataset.name;
       const opinion = decodeEntities(row.dataset.opinion);
       const category = row.dataset.category;
@@ -1622,6 +1636,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
             <button class="btn btn-sm btn-ghost" onclick="openEditModal(\${id})">Edit</button>
           </div>
         </div>
+        <h3>\${escapeHtml(title)}</h3>
         <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:16px 0;color:var(--text);font-size:16px;line-height:1.7;margin-bottom:16px;white-space:pre-wrap;">\${escapeHtml(opinion)}</div>
         <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">Categories</div>
         <div style="color:var(--text);margin-bottom:16px;">\${escapeHtml(category || 'General')}</div>
@@ -1650,6 +1665,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
       const opinion = row?.dataset.opinion || '';
       const category = row?.dataset.category || 'General';
       document.getElementById('editId').value = id;
+      document.getElementById('editTitle').value = row?.dataset.title || '';
       document.getElementById('editOpinion').value = decodeEntities(opinion);
       document.getElementById('editCategory').value = category;
       document.getElementById('editModal').style.display = 'flex';

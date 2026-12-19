@@ -48,7 +48,10 @@ test('public feed and authenticated moderation', async () => {
     assert.equal((await fetch(base + '/server.js')).status, 404);
     assert.equal((await fetch(base + '/submissions.json')).status, 404);
     assert.equal((await post('/toggle/1')).status, 403);
-    assert.equal((await post('/submit', { opinion: 'Test secret', category: 'Grade 8', tags: 'library' })).status, 200);
+    const compose = await (await fetch(base + '/post')).text();
+    assert.match(compose, /name="title"/);
+    assert.doesNotMatch(compose, /§\{tagPicker/);
+    assert.equal((await post('/submit', { title: 'Library hours', opinion: 'Test secret', category: 'Grade 8', tags: 'library' })).status, 200);
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
     const login = await post('/admin/login', { key: 'test-secret-long-enough' });
     const cookie = login.headers.get('set-cookie').split(';')[0];
@@ -56,6 +59,9 @@ test('public feed and authenticated moderation', async () => {
     assert.match(admin, /Test secret/);
     checkScripts(admin);
     assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
+    const byTitle = await (await fetch(base + '/api/search?q=Library%20hours')).json();
+    assert.equal(byTitle[0].title, 'Library hours');
+    assert.match(await (await fetch(base)).text(), /class="post-title">Library hours/);
     assert.equal((await (await fetch(base + '/api/search?q=Test')).json()).length, 1);
     assert.equal((await post('/posts/1/reply', {
       reply: 'A reply\nwith another line', title: 'Ignored title', tags: 'ignored'
