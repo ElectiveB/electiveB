@@ -67,8 +67,14 @@ test('public feed and authenticated moderation', async () => {
     const id = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'))[0].id;
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
     const login = await post('/admin/login', { key: 'test-secret-long-enough' });
+    assert.equal(login.headers.get('location'), '/admin/dashboard');
     const cookie = login.headers.get('set-cookie').split(';')[0];
-    const admin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
+    const gate = await fetch(base + '/admin', { headers: { Cookie: cookie } });
+    assert.match(await gate.text(), /name="key"/);
+    assert.match(gate.headers.get('set-cookie'), /admin_session=;/);
+    const denied = await fetch(base + '/admin/dashboard', { redirect: 'manual' });
+    assert.equal(denied.headers.get('location'), '/admin');
+    const admin = await (await fetch(base + '/admin/dashboard', { headers: { Cookie: cookie } })).text();
     assert.match(admin, /Test secret/);
     assert.match(admin, /<th>Title<\/th>/);
     const titleCell = admin.match(/<td class="opinion"[^>]*>(.*?)<\/td>/s)[1];
@@ -99,7 +105,7 @@ test('public feed and authenticated moderation', async () => {
     assert.match(missingPage, /No matching opinions or comments/);
     assert.doesNotMatch(updatedHome, /id="categorySearch"/);
     assert.doesNotMatch(updatedHome, /name="q"/);
-    const updatedAdmin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
+    const updatedAdmin = await (await fetch(base + '/admin/dashboard', { headers: { Cookie: cookie } })).text();
     checkScripts(updatedAdmin);
     assert.match(updatedAdmin, /overflow-wrap:anywhere/);
     assert.equal((await post('/edit/' + id, { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);

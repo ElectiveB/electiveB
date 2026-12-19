@@ -60,7 +60,7 @@ function installSecurity(app) {
     attempts.delete(req.ip);
     const value = (now + 28800000) + '.' + crypto.randomBytes(24).toString('hex');
     res.cookie('admin_session', value + '.' + sign(value), { ...cookieOptions, maxAge: 28800000 });
-    res.redirect('/admin');
+    res.redirect('/admin/dashboard');
   });
   app.post('/admin/logout', (req, res) => {
     res.clearCookie('admin_session', cookieOptions);

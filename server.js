@@ -1537,7 +1537,7 @@ app.post('/toggle/:id', asyncRoute(async (req, res) => {
   const sub = subs.find(s => s.id === id);
   if (sub) sub.approved = sub.approved !== true;
   await writeSubmissions(req, subs);
-  res.redirect(`/admin`);
+  res.redirect('/admin/dashboard');
 }));
 
 // ---------- Toggle Pin ----------
@@ -1548,7 +1548,7 @@ app.post('/pin/:id', asyncRoute(async (req, res) => {
   const sub = subs.find(s => s.id === id);
   if (sub) sub.pinned = sub.pinned !== true;
   await writeSubmissions(req, subs);
-  res.redirect(`/admin`);
+  res.redirect('/admin/dashboard');
 }));
 
 // ---------- Delete ----------
@@ -1561,7 +1561,7 @@ app.post('/delete/:id', asyncRoute(async (req, res) => {
   // Remove the opinion and its nested comments from persistent storage.
   subs.splice(index, 1);
   await writeSubmissions(req, subs);
-  res.redirect(`/admin`);
+  res.redirect('/admin/dashboard');
 }));
 
 // ---------- Admin Reply ----------
@@ -1585,7 +1585,7 @@ app.post('/reply/:id', asyncRoute(async (req, res) => {
     replies: []
   });
   await writeSubmissions(req, subs);
-  res.redirect(`/admin`);
+  res.redirect('/admin/dashboard');
 }));
 
 // ---------- Edit ----------
@@ -1602,7 +1602,7 @@ app.post('/edit/:id', asyncRoute(async (req, res) => {
     sub.category = categories.includes(req.body.category) ? req.body.category : 'General';
     await writeSubmissions(req, subs);
   }
-  res.redirect(`/admin`);
+  res.redirect('/admin/dashboard');
 }));
 
 // ---------- Search API ----------
@@ -1619,7 +1619,8 @@ app.get('/api/search', asyncRoute(async (req, res) => {
 
 // ---------- Admin Login Page ----------
 app.get('/admin', asyncRoute(async (req, res) => {
-  if (!isAdmin(req)) {
+  res.clearCookie('admin_session', { path: '/', httpOnly: true, sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production' || !!process.env.RENDER });
     const body = `
       <div class="container" style="max-width:400px;">
         <div class="content-header">
@@ -1640,9 +1641,10 @@ app.get('/admin', asyncRoute(async (req, res) => {
       </div>
     `;
     res.send(layout('校草討伐區 管理', body));
-    return;
-  }
+}));
 
+app.get('/admin/dashboard', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.redirect('/admin');
   const subs = req.submissions;
   const total = subs.length;
   const approvedCount = subs.filter(s => s.approved === true && !s.deleted).length;
@@ -1862,7 +1864,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
     async function moderate(action, id) {
       try {
         const response = await fetch('/' + action + '/' + id, { method: 'POST' });
-        if (!response.ok || new URL(response.url).pathname !== '/admin') throw new Error('Request failed');
+        if (!response.ok || new URL(response.url).pathname !== '/admin/dashboard') throw new Error('Request failed');
         location.reload();
       } catch {
         alert('The action could not be completed. Check your session and try again.');
