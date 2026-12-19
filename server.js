@@ -1600,8 +1600,9 @@ app.post('/edit/:id', asyncRoute(async (req, res) => {
     sub.opinion = opinion;
     sub.title = typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 120) : (sub.title || '');
     sub.category = categories.includes(req.body.category) ? req.body.category : 'General';
+    if (typeof req.body.tags === 'string') sub.tags = cleanTags(req.body.tags);
     await writeSubmissions(req, subs);
-  }
+  } else return res.status(404).send('Opinion not found');
   res.redirect('/admin/dashboard');
 }));
 
@@ -1672,6 +1673,7 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
         data-id="${s.id}"
         data-name="Anonymous"
         data-title="${escapeHtml(s.title || '')}"
+        data-tags="${escapeHtml(JSON.stringify(s.tags || []))}"
         data-opinion="${escapeHtml(s.opinion)}"
         data-category="${escapeHtml(s.category || 'General')}"
         data-time="${escapeHtml(s.time)}"
@@ -1768,6 +1770,10 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
           <select name="category" id="editCategory">
             ${[...new Set([...allCategories, 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'])].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
           </select>
+        </div>
+        <div class="form-group">
+          <label for="editTags">Tags (comma-separated)</label>
+          <input type="text" name="tags" id="editTags" maxlength="250">
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
@@ -1884,7 +1890,9 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
       document.getElementById('editTitle').value = row?.dataset.title || '';
       document.getElementById('editOpinion').value = opinion;
       document.getElementById('editCategory').value = category;
+      document.getElementById('editTags').value = JSON.parse(row?.dataset.tags || '[]').join(', ');
       document.getElementById('editModal').style.display = 'flex';
+      document.getElementById('editTitle').focus();
       document.getElementById('editForm').action = '/edit/' + id + '';
     }
     function closeEditModal() {

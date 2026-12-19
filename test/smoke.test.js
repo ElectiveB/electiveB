@@ -108,7 +108,12 @@ test('public feed and authenticated moderation', async () => {
     const updatedAdmin = await (await fetch(base + '/admin/dashboard', { headers: { Cookie: cookie } })).text();
     checkScripts(updatedAdmin);
     assert.match(updatedAdmin, /overflow-wrap:anywhere/);
-    assert.equal((await post('/edit/' + id, { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
+    assert.equal((await post('/edit/' + id, { title: 'Updated title', opinion: 'Edited', category: 'Teachers', tags: 'updated, school' }, cookie)).status, 302);
+    const edited = (await (await fetch(base + '/api/search?q=Updated%20title')).json())[0];
+    assert.equal(edited.opinion, 'Edited');
+    assert.equal(edited.category, 'Teachers');
+    assert.deepEqual(edited.tags, ['updated', 'school']);
+    assert.equal((await post('/edit/' + id, { opinion: 'Unauthorized' })).status, 403);
     assert.equal((await post('/reply/' + id, { reply: 'Admin response' }, cookie)).status, 302);
     assert.equal((await post('/pin/' + id, {}, cookie)).status, 302);
     assert.equal((await post('/delete/' + id, {}, cookie)).status, 302);
