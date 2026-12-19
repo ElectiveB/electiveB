@@ -1,0 +1,71 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const net = require('node:net');
+const vm = require('node:vm');
+
+test('public feed and authenticated moderation', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opinions-test-'));
+  const port = await new Promise(resolve => {
+    const socket = net.createServer();
+    socket.listen(0, '127.0.0.1', () => {
+      const port = socket.address().port;
+      socket.close(() => resolve(port));
+    });
+  });
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, NODE_ENV: 'test', RENDER: '', DATABASE_URL: '',
+      PUBLIC_ORIGIN: '', ADMIN_KEY: 'test-secret-long-enough', DATA_FILE: path.join(dir, 'data.json'), PORT: String(port) },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let errors = '';
+  child.stderr.on('data', chunk => { errors += chunk; });
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Startup timeout: ' + errors)), 10000);
+      child.stdout.on('data', chunk => {
+        if (String(chunk).includes('Listening')) { clearTimeout(timer); resolve(); }
+      });
+      child.once('exit', code => { clearTimeout(timer); reject(new Error('Server exited: ' + code + errors)); });
+    });
+    const base = 'http://127.0.0.1:' + port;
+    const post = (url, body = {}, cookie = '') => fetch(base + url, {
+      method: 'POST', redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(cookie ? { Cookie: cookie } : {}) },
+      body: new URLSearchParams(body)
+    });
+    const checkScripts = html => {
+      for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(match[1]);
+    };
+    const home = await (await fetch(base)).text();
+    assert.match(home, /校草討伐區/);
+    checkScripts(home);
+    checkScripts(await (await fetch(base + '/categories')).text());
+    assert.equal((await fetch(base + '/server.js')).status, 404);
+    assert.equal((await fetch(base + '/submissions.json')).status, 404);
+    assert.equal((await post('/toggle/1')).status, 403);
+    assert.equal((await post('/submit', { opinion: 'Test secret', category: 'Grade 8' })).status, 200);
+    assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
+    const login = await post('/admin/login', { key: 'test-secret-long-enough' });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const admin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
+    assert.match(admin, /Test secret/);
+    checkScripts(admin);
+    assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
+    assert.equal((await (await fetch(base + '/api/search?q=Test')).json()).length, 1);
+    assert.equal((await post('/posts/1/reply', { reply: 'A reply' })).status, 302);
+    assert.equal((await post('/edit/1', { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
+    assert.equal((await post('/pin/1', {}, cookie)).status, 302);
+    assert.equal((await post('/delete/1', {}, cookie)).status, 302);
+    assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
+  } finally {
+    const stopped = new Promise(resolve => child.once('close', resolve));
+    child.kill();
+    await stopped;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

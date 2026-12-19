@@ -1,33 +1,32 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
 
+const { installSecurity, installStorage, initializeStorage, writeSubmissions, isAdmin } = require('./services');
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'submissions.json');
-const ADMIN_KEY = 'pakistanbombaclat2026'; // <-- CHANGE THIS to your own secret key
-
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-app.use(express.static(__dirname));
-app.get('/logo.jpg', (req, res) => {
-  res.sendFile(path.join(__dirname, 'logo.jpg'));
+function asyncRoute(handler) {
+  return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+}
+const categories = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers', 'General'];
+function nextId(submissions) {
+  return submissions.reduce((highest, item) => Math.max(highest, Number(item.id) || 0), 0) + 1;
+}
+app.use(express.urlencoded({ extended: false, limit: '16kb' }));
+app.use(express.json({ limit: '16kb' }));
+installSecurity(app);
+app.get('/logo.jpg', (req, res) => res.sendFile(path.join(__dirname, 'logo.jpg')));
+const postingLimits = new Map();
+app.use((req, res, next) => {
+  if (req.method !== 'POST' || !(req.path === '/submit' || /^\/posts\/\d+\/reply$/.test(req.path))) return next();
+  const now = Date.now();
+  for (const [ip, entry] of postingLimits) if (entry.until < now) postingLimits.delete(ip);
+  const entry = postingLimits.get(req.ip) || { count: 0, until: now + 600000 };
+  if (entry.count >= 10) return res.status(429).send('Please try again later.');
+  entry.count++;
+  postingLimits.set(req.ip, entry);
+  next();
 });
-
-// ---------- Data ----------
-if (!fs.existsSync(DATA_FILE)) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 2));
-}
-
-function readSubmissions() {
-  return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
-}
-function writeSubmissions(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
-}
-function nextId(subs) {
-  return subs.length > 0 ? Math.max(...subs.map(s => s.id || 0)) + 1 : 1;
-}
+installStorage(app);
 function escapeHtml(text) {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -874,7 +873,7 @@ function renderReply(r, depth = 0) {
 
 // ---------- Render Post Card ----------
 function renderPostCard(s, isAdmin = false) {
-  const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
+  const categoryClass = '';
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
   const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
   const adminHtml = isAdmin
@@ -893,8 +892,8 @@ function renderPostCard(s, isAdmin = false) {
   const replyFormHtml = isAdmin
     ? `
       <div class="replies">
-        <form action="/reply/${s.id}?key=${ADMIN_KEY}" method="POST" style="margin-top:12px; display:flex; gap:8px;">
-          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
+        <form action="/reply/${s.id}" method="POST" style="margin-top:12px; display:flex; gap:8px;">
+          <input type="text" name="reply" maxlength="2000" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
       </div>
@@ -903,7 +902,7 @@ function renderPostCard(s, isAdmin = false) {
       <div class="replies">
         ${repliesHtml}
         <form action="/posts/${s.id}/reply" method="POST" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" name="reply" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px; min-width:150px;">
+          <input type="text" name="reply" maxlength="2000" placeholder="Write a reply..." required style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px; min-width:150px;">
           <button type="submit" class="btn btn-primary btn-sm">Reply</button>
         </form>
       </div>
@@ -1026,7 +1025,8 @@ function layout(pageTitle, bodyContent, extraJs = '') {
       }
     }
 
-    // Voting
+    sidebarToggle.addEventListener('click', toggleSidebar);
+    // Page-specific scripts
     ${extraJs}
   </script>
 </body>
@@ -1038,13 +1038,15 @@ function locationPath() {
 }
 
 // ---------- Home Page (student submissions only, NO filters/search) ----------
-app.get('/', (req, res) => {
-  const subs = readSubmissions();
-  const allTags = [...new Set(subs.flatMap(s => s.tags || []))];
+app.get('/', asyncRoute(async (req, res) => {
+  const subs = req.submissions;
+  const allTags = [...new Set(subs.filter(s => s.approved && !s.deleted).flatMap(s => s.tags || []))];
 
   const tagOptions = allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
-  const approvedSubs = subs.filter(s => !s.deleted && s.approved === true);
+  const approvedSubs = subs.filter(s => !s.deleted && s.approved === true)
+    .filter(s => !req.query.category || s.category === req.query.category)
+    .filter(s => !req.query.tag || (s.tags || []).includes(req.query.tag));
   const pinned = approvedSubs.filter(s => s.pinned === true);
   const unpinned = approvedSubs.filter(s => s.pinned !== true).sort(sortByVotesThenTime);
   const feedSubs = [...pinned, ...unpinned];
@@ -1066,19 +1068,19 @@ app.get('/', (req, res) => {
   `;
 
   res.send(layout('校草討伐區', body));
-});
+}));
 
 // ---------- Categories + Search Page ----------
-app.get('/categories', (req, res) => {
-  const subs = readSubmissions();
-  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+app.get('/categories', asyncRoute(async (req, res) => {
+  const subs = req.submissions;
+  const allCategories = categories;
   const categoryItems = allCategories.map(c => `<a href="/?category=${encodeURIComponent(c)}" class="category-item"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
 
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   // Collect newest 8 tags
   const tagMap = new Map();
-  subs.forEach(s => {
+  subs.filter(s => s.approved && !s.deleted).forEach(s => {
     (s.tags || []).forEach(tag => {
       const existing = tagMap.get(tag);
       if (!existing || new Date(s.time) > new Date(existing.time)) {
@@ -1128,6 +1130,7 @@ app.get('/categories', (req, res) => {
     </div>
 
     <script>
+      ${escapeHtml.toString()}
       async function loadSearchResults() {
         const keyword = document.getElementById('searchKeyword')?.value || '';
         const category = document.getElementById('searchCategoryFilter')?.value || '';
@@ -1155,14 +1158,10 @@ app.get('/categories', (req, res) => {
       }
 
       function renderPostCardSearch(s) {
-        const categoryClass = (s.category || 'General').toLowerCase().replace(' ', '-');
+        const categoryClass = '';
         const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
         const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
-        const votesHtml = '<div class="vote-group">' +
-          '<button class="vote-btn" onclick="votePost(' + s.id + ", 'up')">&#9650;</button>' +
-          '<span class="vote-count">' + (s.votes || 0) + '</span>' +
-          '<button class="vote-btn" onclick="votePost(' + s.id + ", 'down')">&#9660;</button>' +
-          '</div>';
+        const votesHtml = '';
         return '<div class="post ' + (s.pinned ? 'pinned' : '') + ' ' + (s.approved === false ? 'pending' : '') + ' ' + (s.deleted ? 'hidden' : '') + '" id="post-' + s.id + '">' +
           '<div class="post-header">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -1186,12 +1185,12 @@ app.get('/categories', (req, res) => {
   `;
 
   res.send(layout('分類', body));
-});
+}));
 
 // ---------- Post Page (polished rounded compose form) ----------
-app.get('/post', (req, res) => {
-  const subs = readSubmissions();
-  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+app.get('/post', asyncRoute(async (req, res) => {
+  const subs = req.submissions;
+  const allCategories = categories;
   const predefinedCategories = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'];
   const allOptions = [...new Set([...allCategories, ...predefinedCategories])];
   const categoryOptions = allOptions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
@@ -1213,7 +1212,7 @@ app.get('/post', (req, res) => {
           </div>
           <div style="margin-bottom:18px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">What's on your mind?</label>
-            <textarea name="opinion" rows="4" required placeholder="Share your secret..." style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
+            <textarea name="opinion" rows="4" maxlength="4000" required placeholder="Share your secret..." style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
           </div>
           <div style="margin-bottom:24px;">
             <label style="font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;display:block;">Tags (comma-separated)</label>
@@ -1226,22 +1225,25 @@ app.get('/post', (req, res) => {
   `;
 
   res.send(layout('發秘密', body));
-});
+}));
 
 // ---------- Legacy /submit redirect ----------
-app.get('/submit', (req, res) => {
+app.get('/submit', asyncRoute(async (req, res) => {
   res.redirect('/post');
-});
+}));
 
 // ---------- Submit (POST) ----------
-app.post('/submit', (req, res) => {
-  const subs = readSubmissions();
-  const tags = sanitizeTags(req.body.tags || '');
+app.post('/submit', asyncRoute(async (req, res) => {
+  const subs = req.submissions;
+  const opinion = typeof req.body.opinion === 'string' ? req.body.opinion.trim() : '';
+  const category = categories.includes(req.body.category) ? req.body.category : 'General';
+  if (!opinion || opinion.length > 4000) return res.status(400).send('Enter 1–4000 characters.');
+  const tags = sanitizeTags(typeof req.body.tags === 'string' ? req.body.tags.slice(0, 250) : '').map(t => t.slice(0, 40));
   const newSub = {
     id: nextId(subs),
     anonymous: true,
-    opinion: (req.body.opinion || '').trim(),
-    category: req.body.category || 'General',
+    opinion,
+    category,
     tags: tags,
     time: new Date().toLocaleString(),
     approved: false,
@@ -1251,7 +1253,7 @@ app.post('/submit', (req, res) => {
     replies: []
   };
   subs.push(newSub);
-  writeSubmissions(subs);
+  await writeSubmissions(req, subs);
 
   res.send(`
 <!DOCTYPE html>
@@ -1262,16 +1264,17 @@ app.post('/submit', (req, res) => {
 <h2 style="margin-bottom:8px;">Submitted!</h2><p style="color:var(--muted);font-size:14px;">Thanks! Your secret is pending approval.</p>
 <a href="/" class="btn btn-primary" style="margin-top:16px;">返回首頁</a></div></div></body></html>
   `);
-});
+}));
 
 // ---------- Student Reply ----------
-app.post('/posts/:id/reply', (req, res) => {
+app.post('/posts/:id/reply', asyncRoute(async (req, res) => {
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
-  const replyText = (req.body.reply || '').trim();
-  if (!replyText) return res.redirect('/');
+  const replyText = typeof req.body.reply === 'string' ? req.body.reply.trim() : '';
+  if (!replyText || replyText.length > 2000) return res.status(400).send('Enter 1–2000 characters.');
+  if (!sub.approved || sub.deleted) return res.status(403).send('Post unavailable');
   if (!sub.replies) sub.replies = [];
   sub.replies.push({
     id: Date.now(),
@@ -1283,52 +1286,52 @@ app.post('/posts/:id/reply', (req, res) => {
     deleted: false,
     replies: []
   });
-  writeSubmissions(subs);
+  await writeSubmissions(req, subs);
   res.redirect('/');
-});
+}));
 
 // ---------- Toggle Approve/Hide ----------
-app.post('/toggle/:id', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+app.post('/toggle/:id', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (sub) sub.approved = sub.approved !== true;
-  writeSubmissions(subs);
-  res.redirect(`/admin?key=${ADMIN_KEY}`);
-});
+  await writeSubmissions(req, subs);
+  res.redirect(`/admin`);
+}));
 
 // ---------- Toggle Pin ----------
-app.post('/pin/:id', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+app.post('/pin/:id', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (sub) sub.pinned = sub.pinned !== true;
-  writeSubmissions(subs);
-  res.redirect(`/admin?key=${ADMIN_KEY}`);
-});
+  await writeSubmissions(req, subs);
+  res.redirect(`/admin`);
+}));
 
 // ---------- Delete ----------
-app.post('/delete/:id', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+app.post('/delete/:id', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (sub) sub.deleted = true;
-  writeSubmissions(subs);
-  res.redirect(`/admin?key=${ADMIN_KEY}`);
-});
+  await writeSubmissions(req, subs);
+  res.redirect(`/admin`);
+}));
 
 // ---------- Admin Reply ----------
-app.post('/reply/:id', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+app.post('/reply/:id', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (!sub) return res.status(404).send('Not found');
-  const replyText = (req.body.reply || '').trim();
-  if (!replyText) return res.redirect(`/admin?key=${ADMIN_KEY}`);
+  const replyText = typeof req.body.reply === 'string' ? req.body.reply.trim() : '';
+  if (!replyText || replyText.length > 2000) return res.status(400).send('Enter 1–2000 characters.');
   if (!sub.replies) sub.replies = [];
   sub.replies.push({
     id: Date.now(),
@@ -1340,39 +1343,42 @@ app.post('/reply/:id', (req, res) => {
     deleted: false,
     replies: []
   });
-  writeSubmissions(subs);
-  res.redirect(`/admin?key=${ADMIN_KEY}`);
-});
+  await writeSubmissions(req, subs);
+  res.redirect(`/admin`);
+}));
 
 // ---------- Edit ----------
-app.post('/edit/:id', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) return res.status(403).send('Invalid admin key');
+app.post('/edit/:id', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const sub = subs.find(s => s.id === id);
   if (sub) {
-    sub.opinion = (req.body.opinion || '').trim();
-    sub.category = req.body.category || 'General';
-    writeSubmissions(subs);
+    const opinion = typeof req.body.opinion === 'string' ? req.body.opinion.trim() : '';
+    if (!opinion || opinion.length > 4000) return res.status(400).send('Enter 1–4000 characters.');
+    sub.opinion = opinion;
+    sub.category = categories.includes(req.body.category) ? req.body.category : 'General';
+    await writeSubmissions(req, subs);
   }
-  res.redirect(`/admin?key=${ADMIN_KEY}`);
-});
+  res.redirect(`/admin`);
+}));
 
 // ---------- Search API ----------
-app.get('/api/search', (req, res) => {
-  const subs = readSubmissions().filter(s => !s.deleted && s.approved === true);
-  const q = (req.query.q || '').toLowerCase();
-  const category = req.query.category || '';
+app.get('/api/search', asyncRoute(async (req, res) => {
+  const subs = req.submissions.filter(s => !s.deleted && s.approved === true);
+  const q = typeof req.query.q === 'string' ? req.query.q.toLowerCase() : '';
+  const category = typeof req.query.category === 'string' ? req.query.category : '';
   let result = subs;
   if (q) result = result.filter(s => s.opinion.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q));
   if (category) result = result.filter(s => s.category === category);
   result.sort(sortByVotesThenTime);
-  res.json(result);
-});
+  res.json(result.map(({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies }) =>
+    ({ id, opinion, category, tags, time, pinned, approved, deleted, votes, replies })));
+}));
 
 // ---------- Admin Login Page ----------
-app.get('/admin', (req, res) => {
-  if (req.query.key !== ADMIN_KEY) {
+app.get('/admin', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) {
     const body = `
       <div class="container" style="max-width:400px;">
         <div class="content-header">
@@ -1381,9 +1387,9 @@ app.get('/admin', (req, res) => {
         </div>
         <div class="login-card">
           <h2>Admin Access</h2>
-          <p class="warn">Enter the admin key to manage submissions</p>
-          <form method="GET" action="/admin">
-            <input type="password" name="key" placeholder="Admin key" required autocomplete="off">
+          <p class="warn">Sign in to manage submissions</p>
+          <form method="POST" action="/admin/login">
+            <input type="password" name="key" placeholder="Admin key" required autocomplete="current-password">
             <button type="submit">Enter</button>
           </form>
           <div style="margin-top:24px;"><a class="back-link" href="/">返回首頁</a></div>
@@ -1394,20 +1400,20 @@ app.get('/admin', (req, res) => {
     return;
   }
 
-  const subs = readSubmissions();
+  const subs = req.submissions;
   const total = subs.length;
   const approvedCount = subs.filter(s => s.approved === true && !s.deleted).length;
   const pendingCount = subs.filter(s => s.approved === false && !s.deleted).length;
   const deletedCount = subs.filter(s => s.deleted).length;
 
   let list = subs.filter(s => !s.deleted);
-  const category = req.query.category || '';
-  const q = (req.query.q || '').toLowerCase();
+  const category = typeof req.query.category === 'string' ? req.query.category : '';
+  const q = typeof req.query.q === 'string' ? req.query.q.toLowerCase() : '';
   if (category) list = list.filter(s => s.category === category);
   if (q) list = list.filter(s => s.opinion.toLowerCase().includes(q));
   list.sort((a, b) => new Date(b.time) - new Date(a.time));
 
-  const allCategories = [...new Set(subs.map(s => s.category).filter(Boolean))];
+  const allCategories = categories;
   const categoryOptions = allCategories.map(c => `<option value="${escapeHtml(c)}" ${category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
 
   const rows = list.map(s => {
@@ -1462,7 +1468,7 @@ app.get('/admin', (req, res) => {
   <div class="admin-page-container">
     <div class="admin-header">
       <a class="logo" href="/">校草討伐區</a>
-      <a class="btn btn-outline" href="/">View Secrets</a>
+      <a class="btn btn-outline" href="/">View Secrets</a><form method="POST" action="/admin/logout"><button class="btn btn-outline">Log out</button></form>
     </div>
     <h2 class="admin-title">All Submissions</h2>
     <div class="admin-table-wrap">
@@ -1490,6 +1496,10 @@ app.get('/admin', (req, res) => {
       <h3 style="margin-bottom:16px;">Secret Details</h3>
       <div id="detailContent">
       </div>
+      <form id="adminReplyForm" method="POST" style="display:flex;gap:8px;margin-top:16px;">
+        <input name="reply" maxlength="2000" required placeholder="Write an admin reply" style="flex:1;min-width:0;padding:10px;">
+        <button class="btn btn-primary" type="submit">Reply</button>
+      </form>
     </div>
   </div>
 
@@ -1519,17 +1529,20 @@ app.get('/admin', (req, res) => {
   </div>
 
   <script>
-    document.getElementById('themeToggle').addEventListener('click', () => {
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'light' : 'dark';
       localStorage.setItem('theme', dark ? 'light' : 'dark');
     });
     if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 
+    ${escapeHtml.toString()}
     function openDetail(id) {
       const row = document.getElementById('post-data-' + id);
       const modal = document.getElementById('detailModal');
       const content = document.getElementById('detailContent');
+      document.getElementById('adminReplyForm').action = '/reply/' + id;
+      document.getElementById('adminReplyForm').reset();
 
       const name = row.dataset.name;
       const opinion = decodeEntities(row.dataset.opinion);
@@ -1566,7 +1579,7 @@ app.get('/admin', (req, res) => {
             <div style="margin-top:4px;"><span class="badge badge-approved">\${statusBadge}</span><span class="badge badge-pinned">\${pinBadge}</span></div>
           </div>
           <div class="admin-actions">
-            <button class="btn btn-sm \${isApproved ? 'btn-danger' : 'btn-success'}" onclick="togglePost(\${id})">\${isApproved ? 'Hide' : 'Approve'}</button>
+            <button class="btn btn-sm \${approved ? 'btn-danger' : 'btn-success'}" onclick="togglePost(\${id})">\${approved ? 'Hide' : 'Approve'}</button>
             <button class="btn btn-sm \${pinned ? 'btn-danger' : 'btn-warning'}" onclick="togglePin(\${id})">\${pinned ? 'Unpin' : 'Pin'}</button>
             <button class="btn btn-sm btn-danger" onclick="deletePost(\${id})">Delete</button>
             <button class="btn btn-sm btn-ghost" onclick="openEditModal(\${id})">Edit</button>
@@ -1586,14 +1599,14 @@ app.get('/admin', (req, res) => {
     }
 
     function togglePost(id) {
-      fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+      fetch('/toggle/' + id + '', { method: 'POST' }).then(() => location.reload());
     }
     function togglePin(id) {
-      fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+      fetch('/pin/' + id + '', { method: 'POST' }).then(() => location.reload());
     }
     function deletePost(id) {
       if (!confirm('Delete this secret entirely?')) return;
-      fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+      fetch('/delete/' + id + '', { method: 'POST' }).then(() => location.reload());
     }
     function openEditModal(id) {
       const row = document.getElementById('post-data-' + id);
@@ -1603,7 +1616,7 @@ app.get('/admin', (req, res) => {
       document.getElementById('editOpinion').value = decodeEntities(opinion);
       document.getElementById('editCategory').value = category;
       document.getElementById('editModal').style.display = 'flex';
-      document.getElementById('editForm').action = '/edit/' + id + '?key=${ADMIN_KEY}';
+      document.getElementById('editForm').action = '/edit/' + id + '';
     }
     function closeEditModal() {
       document.getElementById('editModal').style.display = 'none';
@@ -1617,44 +1630,15 @@ app.get('/admin', (req, res) => {
       if (e.target === document.getElementById('editModal')) closeEditModal();
       if (e.target === document.getElementById('detailModal')) closeDetailModal();
     };
-        function togglePost(id) {
-          fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-        }
-        function togglePin(id) {
-          fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-        }
-        function deletePost(id) {
-          if (!confirm('Delete this secret entirely?')) return;
-          fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-        }
-        function openEditModal(id) {
-          const row = document.getElementById('post-data-' + id);
-          const opinion = row?.dataset.opinion || '';
-          const category = row?.dataset.category || 'General';
-          document.getElementById('editId').value = id;
-          document.getElementById('editOpinion').value = decodeEntities(opinion);
-          document.getElementById('editCategory').value = category;
-          document.getElementById('editModal').style.display = 'flex';
-          document.getElementById('editForm').action = '/edit/' + id + '?key=${ADMIN_KEY}';
-        }
-        function closeEditModal() {
-          document.getElementById('editModal').style.display = 'none';
-        }
-        function decodeEntities(str) {
-          const ta = document.createElement('textarea');
-          ta.innerHTML = str;
-          return ta.value;
-        }
-        window.onclick = (e) => { if (e.target === document.getElementById('editModal')) closeEditModal(); if (e.target === document.getElementById('detailModal')) closeDetailModal(); };
   </script>
 `);
-});
+}));
 
-app.listen(PORT, () => {
-  console.log(`Host running at http://localhost:${PORT}`);
-  console.log(`Home:   http://localhost:${PORT}/`);
-  console.log(`Categories+Search: http://localhost:${PORT}/categories`);
-  console.log(`Post:   http://localhost:${PORT}/post`);
-  console.log(`Settings: http://localhost:${PORT}/settings`);
-  console.log(`Admin:  http://localhost:${PORT}/admin?key=${ADMIN_KEY}`);
+app.use((error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) return next(error);
+  res.status(error.status || 500).send('Request failed.');
 });
+initializeStorage().then(() => {
+  app.listen(PORT, '0.0.0.0', () => console.log('Listening on port ' + PORT));
+}).catch(error => { console.error('Storage initialization failed:', error); process.exit(1); });
