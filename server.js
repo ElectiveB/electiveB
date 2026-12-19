@@ -902,6 +902,197 @@ select:focus, input[type="text"]:focus {
 .tag-chip .icon {
   font-size: 12px;
 }
+
+/* Shared visual styles */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6fb;
+  --surface: #eceef7;
+  --card: #ffffff;
+  --text: #20243b;
+  --muted: #626983;
+  --border: #dce0ed;
+  --primary: #5144b8;
+  --accent: #a39ae5;
+  --action: #5144b8;
+  --action-hover: #40349c;
+  --on-action: #ffffff;
+  --focus: #7869dc;
+  --shadow: 0 2px 8px rgba(37, 42, 80, .06);
+  --shadow-hover: 0 8px 24px rgba(37, 42, 80, .12);
+  --radius: 18px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151727;
+  --surface: #202337;
+  --card: #1c1f32;
+  --text: #f0f1fa;
+  --muted: #a9afc8;
+  --border: #363b55;
+  --primary: #b8afff;
+  --accent: #8175df;
+  --action: #6858ce;
+  --action-hover: #7969e0;
+  --on-action: #ffffff;
+  --focus: #b8afff;
+  --shadow: 0 2px 8px rgba(0, 0, 0, .18);
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, .3);
+}
+button, .btn, .login-card button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+button:hover, .btn:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+button:active, .btn:active { transform: translateY(1px); }
+.btn-primary, .login-card button {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+.btn-primary:hover, .login-card button:hover { background: var(--action-hover); color: var(--on-action); }
+.btn-outline, .btn-ghost { background: transparent; color: var(--text); }
+.btn-danger { background: #b4233d; border-color: #b4233d; color: #fff; }
+.btn-success { background: #15734e; border-color: #15734e; color: #fff; }
+.btn-warning { background: #f6d781; border-color: #e7bd58; color: #493400; }
+.btn-sm { min-height: 34px; padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+.theme-toggle { width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 19px; }
+.sidebar-toggle { border: 0; background: transparent; justify-content: flex-start; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+input, textarea, select { font-family: inherit; }
+input:not([type="hidden"]), textarea, select {
+  border-color: var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--card);
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
+.container { max-width: 780px; padding: 32px 24px 48px; }
+.content-header { margin-bottom: 16px; padding: 12px 0 20px; }
+.logo { color: var(--primary); font-size: clamp(24px, 4vw, 32px); }
+.tagline { font-size: 15px; margin-bottom: 24px; }
+.post, .card, .login-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card { padding: 20px; }
+.post { padding: clamp(18px, 3vw, 26px); }
+.post:hover { transform: none; }
+.post-text { font-size: 16px; line-height: 1.75; word-break: normal; overflow-wrap: anywhere; }
+.post-category, .tag, .pin-badge { border-radius: 999px; }
+.post-category, [data-theme="light"] .post-category, .tag, [data-theme="light"] .tag {
+  background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+}
+.sidebar-item.active, [data-theme="light"] .sidebar-item.active {
+  background: var(--action); color: var(--on-action);
+}
+.sidebar-item:hover, .category-item:hover, .tag-chip:hover,
+[data-theme="light"] .sidebar-item:hover, [data-theme="light"] .category-item:hover,
+[data-theme="light"] .tag-chip:hover { background: var(--surface); }
+.category-item, .tag-chip { border-radius: 14px; }
+.category-item:hover { border-color: var(--accent); }
+.search-filters { align-items: center; margin: 20px 0; background: var(--card); }
+.search-filters label { width: 100%; font-weight: 700; }
+.search-filters input { flex: 1 1 180px; min-width: 0; }
+.search-filters a, a.back-link { color: var(--primary); }
+.comment-thread > summary { border-radius: 999px; background: var(--surface); }
+.comment-thread > summary:hover { border-color: var(--accent); }
+[data-theme] .reply { background: var(--surface); border-color: var(--border); }
+.sidebar-item.active:hover, [data-theme="light"] .sidebar-item.active:hover {
+  background: var(--action); color: var(--on-action);
+}
+.sidebar-header { height: 72px; }
+.sidebar-header .logo { min-height: 44px; }
+.sidebar-item { min-height: 46px; }
+.badge, .pin-badge {
+  display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: .02em;
+}
+.badge-approved { background: #d9f5e8; color: #155b3b; }
+.badge-pending { background: #fff0c2; color: #6b4600; }
+.badge-deleted { background: #fce0e5; color: #90213b; }
+.badge-pinned, .pin-badge { background: #e7e2ff; color: #44358e; }
+.post-header > div { flex-wrap: wrap; }
+.post-time { font-size: 12px; }
+.post-title { line-height: 1.35; }
+.post-tags { gap: 6px; }
+.tag { font-size: 12px; padding: 4px 10px; }
+.comment-thread > summary { min-height: 38px; line-height: 1.5; }
+.reply-form .btn { align-self: flex-end; }
+.login-card { margin: 16px auto; padding: clamp(20px, 4vw, 36px); }
+.login-card p.warn { color: var(--muted); }
+.modal-overlay { background: rgba(17, 20, 40, .58); backdrop-filter: blur(3px); }
+.close-modal {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface);
+}
+.modal textarea { resize: vertical; }
+.admin-table-wrap td { vertical-align: middle; }
+.admin-table-wrap tbody tr { cursor: pointer; }
+.admin-table-wrap tbody tr:last-child td { border-bottom: 0; }
+a:not(.btn):not(.logo):not(.sidebar-item):not(.category-item):not(.tag-chip) {
+  color: var(--primary); text-underline-offset: 3px;
+}
+.btn-danger:hover { background: #921b32; color: #fff; }
+.btn-success:hover { background: #105b3d; color: #fff; }
+.btn-warning:hover { background: #efc761; color: #493400; }
+button:disabled, .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+@media (min-width: 701px) {
+  .sidebar:hover, .sidebar:focus-within { width: var(--sidebar-width); box-shadow: var(--shadow-hover); }
+  .sidebar:focus-within .logo-text, .sidebar:focus-within .sidebar-item .label { display: inline; }
+  .sidebar:focus-within .sidebar-item { justify-content: flex-start; padding: 12px 14px; }
+  .sidebar:hover ~ .main-content { margin-left: var(--sidebar-min-width); }
+}
+.modal { position: relative; }
+.modal input[type="text"] { min-height: 40px; }
+.admin-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.admin-table-wrap table { width: 100%; border-collapse: collapse; }
+.admin-table-wrap th, .admin-table-wrap td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.admin-table-wrap th { background: var(--surface); color: var(--muted); font-size: 12px; }
+.admin-table-wrap tbody tr:hover { background: var(--surface); }
+.admin-actions { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .sidebar, .sidebar:hover {
+    top: auto; bottom: 0; width: 100% !important; height: auto;
+    border-right: 0; border-top: 1px solid var(--border);
+  }
+  .sidebar-header, .sidebar-footer { display: none; }
+  .sidebar-nav { display: flex; justify-content: space-around; padding: 6px 10px; }
+  .sidebar .sidebar-item, .sidebar:not(:hover) .sidebar-item {
+    flex: 1; justify-content: center; padding: 10px 8px; gap: 6px;
+  }
+  .sidebar .sidebar-item .label, .sidebar:not(:hover) .sidebar-item .label { display: inline; }
+  .main-content, .sidebar:hover ~ .main-content { margin-left: 0; padding-bottom: 76px; }
+  .container { padding: 16px 14px 32px; }
+  .search-filters { padding: 14px; }
+  .search-filters select { max-width: 100%; }
+  .modal-overlay { padding: 12px; }
+  .modal { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
 `;
 
 // ---------- Render Nested Reply ----------
@@ -1454,7 +1645,6 @@ app.get('/admin', asyncRoute(async (req, res) => {
     const statusBadge = isApproved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
     const pinBadge = s.pinned ? '<span class="badge badge-pinned">Pinned</span>' : '';
     const votes = s.votes || 0;
-    const preview = s.opinion.length > 50 ? escapeHtml(s.opinion.slice(0, 50)) + '...' : escapeHtml(s.opinion);
 
     return `
     <tr id="post-data-${s.id}" style="cursor:pointer;" onclick="openDetail(${s.id})"
@@ -1470,7 +1660,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
         data-replies="${escapeHtml(JSON.stringify((s.replies || []).filter(r => !r.deleted)))}">
       <td>#${s.id}</td>
       <td><strong style="color:var(--muted)">Anonymous</strong></td>
-      <td class="opinion" style="word-break: break-all; overflow-wrap: break-word;">${s.title ? `<strong>${escapeHtml(s.title)}</strong><br>` : ''}${preview}</td>
+      <td class="opinion" style="overflow-wrap:anywhere;">${s.title ? escapeHtml(s.title) : '<span style="color:var(--muted);">Untitled</span>'}</td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
       <td>${statusBadge}${pinBadge}</td>
@@ -1511,7 +1701,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
           <tr>
             <th style="width:60px;">ID</th>
             <th style="width:130px;">Name</th>
-            <th>Secret</th>
+            <th>Title</th>
             <th style="width:130px;">Category</th>
             <th style="width:160px;">Time</th>
             <th style="width:140px;">Status</th>

@@ -57,6 +57,9 @@ test('public feed and authenticated moderation', async () => {
     const cookie = login.headers.get('set-cookie').split(';')[0];
     const admin = await (await fetch(base + '/admin', { headers: { Cookie: cookie } })).text();
     assert.match(admin, /Test secret/);
+    assert.match(admin, /<th>Title<\/th>/);
+    const titleCell = admin.match(/<td class="opinion"[^>]*>(.*?)<\/td>/s)[1];
+    assert.equal(titleCell, 'Library hours');
     checkScripts(admin);
     assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
     const byTitle = await (await fetch(base + '/api/search?q=Library%20hours')).json();
