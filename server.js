@@ -538,6 +538,13 @@ body {
   width: 100%; padding: 10px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--bg); color: var(--text); font: inherit;
 }
+.comment-thread { margin-top: 12px; }
+.comment-thread > summary {
+  cursor: pointer; color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; width: fit-content; font-weight: 600;
+}
+.comment-thread .when-open, .comment-thread[open] .when-closed { display: none; }
+.comment-thread[open] .when-open { display: inline; }
 .reply-title { font-weight: 700; overflow-wrap: anywhere; }
 .reply .post-tags { margin-top: 8px; }
 #detailContent { min-width: 0; overflow-wrap: anywhere; }
@@ -897,6 +904,10 @@ select:focus, input[type="text"]:focus {
 `;
 
 // ---------- Render Nested Reply ----------
+function countComments(replies) {
+  return (replies || []).filter(r => !r.deleted && r.approved !== false)
+    .reduce((total, r) => total + 1 + countComments(r.replies), 0);
+}
 function renderReply(r, depth = 0) {
   const nestedClass = depth > 0 ? 'nested' : '';
   return `
@@ -906,7 +917,7 @@ function renderReply(r, depth = 0) {
       <span>${escapeHtml(r.time)}</span>
     </div>
     <div class="reply-text">${escapeHtml(r.opinion)}</div>
-    ${(r.replies || []).filter(child => !child.deleted).map(child => renderReply(child, depth + 1)).join('')}
+    ${(r.replies || []).filter(child => !child.deleted && child.approved !== false).map(child => renderReply(child, depth + 1)).join('')}
   </div>
   `;
 }
@@ -927,7 +938,9 @@ function renderPostCard(s, isAdmin = false, tags = []) {
 
 
 
-  const repliesHtml = (s.replies || []).filter(r => !r.deleted).map(r => renderReply(r)).join('');
+  const visibleReplies = (s.replies || []).filter(r => !r.deleted && r.approved !== false);
+  const hiddenCount = countComments(visibleReplies);
+  const repliesHtml = visibleReplies.map(r => renderReply(r)).join('');
 
   const replyFormHtml = isAdmin
     ? `
@@ -939,13 +952,19 @@ function renderPostCard(s, isAdmin = false, tags = []) {
       </div>
     `
     : `
-      <div class="replies">
-        ${repliesHtml}
-        <form class="reply-form" action="/posts/${s.id}/reply" method="POST">
-          ${replyFields(tags)}
-          <button type="submit" class="btn btn-primary btn-sm">Reply</button>
-        </form>
-      </div>
+      <details class="comment-thread">
+        <summary>
+          <span class="when-closed">${hiddenCount ? `Show ${hiddenCount} hidden comment${hiddenCount === 1 ? '' : 's'}` : 'Add a comment'}</span>
+          <span class="when-open">Hide comments</span>
+        </summary>
+        <div class="replies">
+          ${repliesHtml}
+          <form class="reply-form" action="/posts/${s.id}/reply" method="POST">
+            ${replyFields(tags)}
+            <button type="submit" class="btn btn-primary btn-sm">Comment</button>
+          </form>
+        </div>
+      </details>
     `;
 
   return `
@@ -962,7 +981,6 @@ function renderPostCard(s, isAdmin = false, tags = []) {
     <div class="post-text">${escapeHtml(s.opinion)}</div>
     ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
     <div class="post-meta">
-      <span>Replies: ${(s.replies || []).filter(r => !r.deleted).length}</span>
       ${adminHtml}
     </div>
     ${replyFormHtml}
@@ -1118,17 +1136,6 @@ app.get('/', asyncRoute(async (req, res) => {
         <button class="theme-toggle" id="themeToggle">🌓</button>
       </div>
       <p class="tagline">匿名發表你的秘密。</p>
-      <form action="/" method="GET" class="search-filters">
-        <label for="homeSearch">Search opinions and comments</label>
-        <input id="homeSearch" name="q" maxlength="200" value="${escapeHtml(query)}" placeholder="Keyword or tag">
-        <select name="category" aria-label="Category">
-          <option value="">All categories</option>
-          ${categories.map(c => `<option value="${escapeHtml(c)}" ${req.query.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-        </select>
-        ${req.query.tag && typeof req.query.tag === 'string' ? `<input type="hidden" name="tag" value="${escapeHtml(req.query.tag)}">` : ''}
-        <button class="btn btn-primary" type="submit">Search</button>
-        <a href="/">Clear</a>
-      </form>
       <h2 class="section-title">${query ? 'Search results' : '所有秘密'}</h2>
       <div class="posts-list" id="postsList">${postsHtml}</div>
     </div>
@@ -1140,6 +1147,13 @@ app.get('/', asyncRoute(async (req, res) => {
 // ---------- Categories + Search Page ----------
 app.get('/categories', asyncRoute(async (req, res) => {
   const subs = req.submissions;
+  const query = typeof req.query.q === 'string' ? req.query.q.slice(0, 200).trim() : '';
+  const category = typeof req.query.category === 'string' ? req.query.category : '';
+  const results = subs.filter(s => s.approved && !s.deleted)
+    .filter(s => !query || matchesSearch(s, query))
+    .filter(s => !category || s.category === category)
+    .sort(sortByVotesThenTime);
+  const showResults = Boolean(query || category);
   const allCategories = categories;
   const categoryItems = allCategories.map(c => `<a href="/?category=${encodeURIComponent(c)}" class="category-item"><span class="icon">#</span>${escapeHtml(c)}</a>`).join('');
 
@@ -1174,7 +1188,25 @@ app.get('/categories', asyncRoute(async (req, res) => {
         ${tagChips || '<span style="color:var(--muted);font-size:13px;">No tags yet.</span>'}
       </div>
 
-      <p><a href="/?search=1">Search opinions and comments</a></p>
+      <form action="/categories" method="GET" class="search-filters">
+        <label for="categorySearch">Search opinions and comments</label>
+        <input id="categorySearch" name="q" maxlength="200" value="${escapeHtml(query)}" placeholder="Keyword or tag">
+        <select name="category" aria-label="Category">
+          <option value="">All categories</option>
+          ${categories.map(c => `<option value="${escapeHtml(c)}" ${category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a href="/categories">Clear</a>
+      </form>
+      ${showResults ? `<section><h2>Search results</h2>
+        ${results.length ? results.map(s => `<div class="card">
+          <a href="/#post-${s.id}">${escapeHtml(s.opinion)}</a>
+          ${query && countComments(s.replies) ? `<details class="comment-thread">
+            <summary>Show ${countComments(s.replies)} hidden comments</summary>
+            ${(s.replies || []).filter(r => !r.deleted && r.approved !== false).map(r => renderReply(r)).join('')}
+          </details>` : ''}
+        </div>`).join('') : '<p>No matching opinions or comments.</p>'}
+      </section>` : ''}
     </div>
   `;
   res.send(layout('分類', body));
