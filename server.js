@@ -1621,31 +1621,6 @@ app.get('/admin', (req, res) => {
 </body></html>
   `);
 
-  <!-- Edit Modal -->
-  <div class="modal-overlay" id="editModal" style="display:none;">
-    <div class="modal">
-      <a class="close-modal" onclick="closeEditModal()">&times;</a>
-      <h3>編輯秘密</h3>
-      <form id="editForm" action="" method="POST">
-        <input type="hidden" name="id" id="editId">
-        <div class="form-group">
-          <label>Secret text</label>
-          <textarea name="opinion" id="editOpinion" required></textarea>
-        </div>
-        <div class="form-group">
-          <label>Category</label>
-          <select name="category" id="editCategory">
-            ${[...new Set([...allCategories, 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Teachers'])].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script>
     function togglePost(id) {
       fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
