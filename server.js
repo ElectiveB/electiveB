@@ -66,6 +66,11 @@ function matchesSearch(post, query) {
   const content = texts.map(normalize).join(' ');
   return terms.every(term => content.includes(term));
 }
+function searchLabel(post) {
+  const text = String(post.title || post.opinion || 'Untitled').replace(/\s+/g, ' ').trim();
+  const characters = Array.from(text);
+  return characters.length > 120 ? characters.slice(0, 120).join('') + '…' : text;
+}
 function tagPicker(tags) {
   return tags.length ? `<select class="tag-picker" aria-label="Select an existing tag"><option value="">Select an existing tag</option>${tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('')}</select>` : '';
 }
@@ -1015,6 +1020,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
 .search-filters { align-items: center; margin: 20px 0; background: var(--card); }
 .search-filters label { width: 100%; font-weight: 700; }
 .search-filters input { flex: 1 1 180px; min-width: 0; }
+.search-filters input, .search-filters select {
+  min-height: 42px; padding: 10px 14px; border: 1px solid var(--border);
+  font: inherit; line-height: 1.4;
+}
+.search-results-list { display: grid; gap: 12px; min-width: 0; }
+.search-result { min-width: 0; overflow-wrap: anywhere; }
+.search-result > a { display: block; white-space: normal; overflow-wrap: anywhere; font-weight: 650; }
+.search-results-list h2 { margin-bottom: 8px; }
 .search-filters a, a.back-link { color: var(--primary); }
 .comment-thread > summary { border-radius: 999px; background: var(--surface); }
 .comment-thread > summary:hover { border-color: var(--accent); }
@@ -1383,7 +1396,7 @@ app.get('/categories', asyncRoute(async (req, res) => {
 
       <form action="/categories" method="GET" class="search-filters">
         <label for="categorySearch">Search opinions and comments</label>
-        <input id="categorySearch" name="q" maxlength="200" value="${escapeHtml(query)}" placeholder="Keyword or tag">
+        <input type="search" id="categorySearch" name="q" maxlength="200" value="${escapeHtml(query)}" placeholder="Keyword or tag">
         <select name="category" aria-label="Category">
           <option value="">All categories</option>
           ${categories.map(c => `<option value="${escapeHtml(c)}" ${category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
@@ -1391,9 +1404,9 @@ app.get('/categories', asyncRoute(async (req, res) => {
         <button class="btn btn-primary" type="submit">Search</button>
         <a href="/categories">Clear</a>
       </form>
-      ${showResults ? `<section><h2>Search results</h2>
-        ${results.length ? results.map(s => `<div class="card">
-          <a href="/#post-${s.id}">${escapeHtml(s.title || s.opinion)}</a>
+      ${showResults ? `<section class="search-results-list"><h2>Search results</h2>
+        ${results.length ? results.map(s => `<div class="card search-result">
+          <a href="/#post-${s.id}">${escapeHtml(searchLabel(s))}</a>
           ${query && countComments(s.replies) ? `<details class="comment-thread">
             <summary>Show ${countComments(s.replies)} hidden comments</summary>
             ${(s.replies || []).filter(r => !r.deleted && r.approved !== false).map(r => renderReply(r)).join('')}
