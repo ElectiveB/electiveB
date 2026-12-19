@@ -1003,6 +1003,21 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
 }
 .card { padding: 20px; }
 .post { padding: clamp(18px, 3vw, 26px); }
+.posts-list { gap: 12px; }
+.post { padding: 14px 16px; }
+.post-header { margin-bottom: 8px; }
+.post-title { font-size: 18px; margin-bottom: 4px; }
+.post-text { margin-bottom: 8px; font-size: 15px; line-height: 1.55; }
+.post-meta:empty { display: none; }
+.post .post-tags { margin-bottom: 4px; }
+.post .comment-thread { margin-top: 8px; }
+.post .comment-thread > summary { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+.post-excerpt > summary { cursor: pointer; list-style: none; }
+.post-excerpt > summary::-webkit-details-marker { display: none; }
+.post-excerpt .excerpt-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-excerpt .excerpt-toggle { color: var(--primary); font-size: 12px; font-weight: 700; }
+.post-excerpt[open] .excerpt-text, .post-excerpt .excerpt-less, .post-excerpt[open] .excerpt-more { display: none; }
+.post-excerpt[open] .excerpt-less { display: inline; }
 .post:hover { transform: none; }
 .post-text { font-size: 16px; line-height: 1.75; word-break: normal; overflow-wrap: anywhere; }
 .post-category, .tag, .pin-badge { border-radius: 999px; }
@@ -1120,7 +1135,6 @@ function renderReply(r, depth = 0) {
   return `
   <div class="reply ${nestedClass}" style="--depth: ${depth};">
     <div class="reply-header">
-      <span>Anonymous</span>
       <span>${escapeHtml(r.time)}</span>
     </div>
     <div class="reply-text">${escapeHtml(r.opinion)}</div>
@@ -1131,6 +1145,14 @@ function renderReply(r, depth = 0) {
 
 // ---------- Render Post Card ----------
 function renderPostCard(s, isAdmin = false, tags = []) {
+  const opinionChars = Array.from(s.opinion || '');
+  const opinionHtml = !isAdmin && opinionChars.length > 280
+    ? `<details class="post-excerpt">
+        <summary><span class="excerpt-text">${escapeHtml(opinionChars.slice(0, 280).join(''))}…</span>
+          <span class="excerpt-toggle"><span class="excerpt-more">Read more</span><span class="excerpt-less">Read less</span></span></summary>
+        <div class="post-text">${escapeHtml(s.opinion)}</div>
+      </details>`
+    : `<div class="post-text">${escapeHtml(s.opinion)}</div>`;
   const categoryClass = '';
   const statusBadge = s.approved === false ? '<span class="badge badge-pending">Pending</span>' : (s.deleted ? '<span class="badge badge-deleted">Deleted</span>' : '<span class="badge badge-approved">Approved</span>');
   const pinBadge = s.pinned ? '<span class="pin-badge">置頂</span>' : '';
@@ -1178,19 +1200,16 @@ function renderPostCard(s, isAdmin = false, tags = []) {
   <div class="post ${s.pinned ? 'pinned' : ''} ${s.approved === false ? 'pending' : ''} ${s.deleted ? 'hidden' : ''}" id="post-${s.id}">
     <div class="post-header">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span class="post-anonymous" style="font-weight:900;color:var(--muted);font-size:12px;">&#128102; Anonymous</span>
         <span class="post-category ${categoryClass}">${escapeHtml(s.category || 'General')}</span>
         ${pinBadge}
-        ${statusBadge}
+        ${isAdmin ? statusBadge : ''}
       </div>
       <span class="post-time">${escapeHtml(s.time)}</span>
     </div>
     ${s.title ? `<h3 class="post-title">${escapeHtml(s.title)}</h3>` : ''}
-    <div class="post-text">${escapeHtml(s.opinion)}</div>
+    ${opinionHtml}
     ${s.tags && s.tags.length ? `<div class="post-tags">${s.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-    <div class="post-meta">
-      ${adminHtml}
-    </div>
+    ${isAdmin ? `<div class="post-meta">${adminHtml}</div>` : ''}
     ${replyFormHtml}
   </div>
   `;
@@ -1687,7 +1706,6 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
     return `
     <tr id="post-data-${s.id}" style="cursor:pointer;" onclick="openDetail(${s.id})"
         data-id="${s.id}"
-        data-name="Anonymous"
         data-title="${escapeHtml(s.title || '')}"
         data-tags="${escapeHtml(JSON.stringify(s.tags || []))}"
         data-opinion="${escapeHtml(s.opinion)}"
@@ -1698,7 +1716,6 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
         data-votes="${votes}"
         data-replies="${escapeHtml(JSON.stringify((s.replies || []).filter(r => !r.deleted)))}">
       <td>#${s.id}</td>
-      <td><strong style="color:var(--muted)">Anonymous</strong></td>
       <td class="opinion" style="overflow-wrap:anywhere;"><button type="button" class="title-button" onclick="event.stopPropagation(); openDetail(${s.id})">${escapeHtml(s.title || 'Untitled')}</button></td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
@@ -1713,7 +1730,7 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
       </td>
     </tr>
     `;
-  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px;">No secrets yet.</td></tr>';
 
   res.send(`
 <!DOCTYPE html>
@@ -1739,7 +1756,6 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
         <thead>
           <tr>
             <th style="width:60px;">ID</th>
-            <th style="width:130px;">Name</th>
             <th>Title</th>
             <th style="width:130px;">Category</th>
             <th style="width:160px;">Time</th>
@@ -1828,7 +1844,6 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
       document.getElementById('adminReplyForm').reset();
 
       const title = row.dataset.title || '';
-      const name = row.dataset.name;
       const opinion = row.dataset.opinion;
       const category = row.dataset.category;
       const time = row.dataset.time;
@@ -1863,7 +1878,7 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
           <div>
             <div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;">
-              <span>#\${id}</span><span>•</span><span>\${escapeHtml(name)}</span><span>•</span><span>\${escapeHtml(time)}</span>
+              <span>#\${id}</span><span>•</span><span>\${escapeHtml(time)}</span>
             </div>
             <div style="margin-top:4px;"><span class="badge badge-approved">\${statusBadge}</span><span class="badge badge-pinned">\${pinBadge}</span></div>
           </div>
