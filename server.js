@@ -1063,6 +1063,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
 .modal textarea { resize: vertical; }
 .admin-table-wrap td { vertical-align: middle; }
 .admin-table-wrap tbody tr { cursor: pointer; }
+.title-button { min-height: 0; padding: 0; border: 0; background: transparent; text-align: left; color: var(--primary); overflow-wrap: anywhere; }
+.title-button:hover { text-decoration: underline; box-shadow: none; }
 .admin-table-wrap tbody tr:last-child td { border-bottom: 0; }
 a:not(.btn):not(.logo):not(.sidebar-item):not(.category-item):not(.tag-chip) {
   color: var(--primary); text-underline-offset: 3px;
@@ -1625,8 +1627,10 @@ app.get('/admin', asyncRoute(async (req, res) => {
         <div class="login-card">
           <h2>Admin Access</h2>
           <p class="warn">Sign in to manage submissions</p>
+          ${req.query.error === '1' ? '<p role="alert" style="color:#b4233d;margin-bottom:12px;">Incorrect admin key. Please try again.</p>' : ''}
           <form method="POST" action="/admin/login">
-            <input type="password" name="key" placeholder="Admin key" required autocomplete="current-password">
+            <label for="adminKey">Admin key</label>
+            <input id="adminKey" type="password" name="key" placeholder="Admin key" required autocomplete="current-password">
             <button type="submit">Enter</button>
           </form>
           <div style="margin-top:24px;"><a class="back-link" href="/">返回首頁</a></div>
@@ -1673,7 +1677,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
         data-replies="${escapeHtml(JSON.stringify((s.replies || []).filter(r => !r.deleted)))}">
       <td>#${s.id}</td>
       <td><strong style="color:var(--muted)">Anonymous</strong></td>
-      <td class="opinion" style="overflow-wrap:anywhere;">${s.title ? escapeHtml(s.title) : '<span style="color:var(--muted);">Untitled</span>'}</td>
+      <td class="opinion" style="overflow-wrap:anywhere;"><button type="button" class="title-button" onclick="event.stopPropagation(); openDetail(${s.id})">${escapeHtml(s.title || 'Untitled')}</button></td>
       <td>${escapeHtml(s.category || 'General')}</td>
       <td>${escapeHtml(s.time)}</td>
       <td>${statusBadge}${pinBadge}</td>
@@ -1729,7 +1733,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
   <!-- Detail Modal -->
   <div class="modal-overlay" id="detailModal" style="display:none;">
     <div class="modal" style="max-width:700px;">
-      <a class="close-modal" onclick="closeDetailModal()">&times;</a>
+      <button type="button" class="close-modal" aria-label="Close details" onclick="closeDetailModal()">&times;</button>
       <h3 style="margin-bottom:16px;">Secret Details</h3>
       <div id="detailContent">
       </div>
@@ -1743,7 +1747,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
   <!-- Edit Modal -->
   <div class="modal-overlay" id="editModal" style="display:none;">
     <div class="modal">
-      <a class="close-modal" onclick="closeEditModal()">&times;</a>
+      <button type="button" class="close-modal" aria-label="Close editor" onclick="closeEditModal()">&times;</button>
       <h3>編輯秘密</h3>
       <form id="editForm" action="" method="POST">
         <input type="hidden" name="id" id="editId">
@@ -1799,7 +1803,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
 
       const title = row.dataset.title || '';
       const name = row.dataset.name;
-      const opinion = decodeEntities(row.dataset.opinion);
+      const opinion = row.dataset.opinion;
       const category = row.dataset.category;
       const time = row.dataset.time;
       const approved = row.dataset.approved === 'true';
@@ -1853,15 +1857,20 @@ app.get('/admin', asyncRoute(async (req, res) => {
       document.getElementById('detailModal').style.display = 'none';
     }
 
-    function togglePost(id) {
-      fetch('/toggle/' + id + '', { method: 'POST' }).then(() => location.reload());
+    async function moderate(action, id) {
+      try {
+        const response = await fetch('/' + action + '/' + id, { method: 'POST' });
+        if (!response.ok || new URL(response.url).pathname !== '/admin') throw new Error('Request failed');
+        location.reload();
+      } catch {
+        alert('The action could not be completed. Check your session and try again.');
+      }
     }
-    function togglePin(id) {
-      fetch('/pin/' + id + '', { method: 'POST' }).then(() => location.reload());
-    }
+    function togglePost(id) { moderate('toggle', id); }
+    function togglePin(id) { moderate('pin', id); }
     function deletePost(id) {
       if (!confirm('Delete this secret entirely?')) return;
-      fetch('/delete/' + id + '', { method: 'POST' }).then(() => location.reload());
+      moderate('delete', id);
     }
     function openEditModal(id) {
       const row = document.getElementById('post-data-' + id);
@@ -1869,7 +1878,7 @@ app.get('/admin', asyncRoute(async (req, res) => {
       const category = row?.dataset.category || 'General';
       document.getElementById('editId').value = id;
       document.getElementById('editTitle').value = row?.dataset.title || '';
-      document.getElementById('editOpinion').value = decodeEntities(opinion);
+      document.getElementById('editOpinion').value = opinion;
       document.getElementById('editCategory').value = category;
       document.getElementById('editModal').style.display = 'flex';
       document.getElementById('editForm').action = '/edit/' + id + '';
@@ -1882,6 +1891,11 @@ app.get('/admin', asyncRoute(async (req, res) => {
       ta.innerHTML = str;
       return ta.value;
     }
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (document.getElementById('editModal').style.display === 'flex') closeEditModal();
+      else if (document.getElementById('detailModal').style.display === 'flex') closeDetailModal();
+    });
     window.onclick = (e) => {
       if (e.target === document.getElementById('editModal')) closeEditModal();
       if (e.target === document.getElementById('detailModal')) closeDetailModal();

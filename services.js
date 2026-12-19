@@ -7,6 +7,7 @@ const key = process.env.ADMIN_KEY || '';
 const production = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
 const dataFile = process.env.DATA_FILE || path.join(__dirname, 'submissions.json');
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+if (pool) pool.on('error', error => console.error('Idle database connection failed:', error.message));
 
 function equal(a, b) {
   const hash = value => crypto.createHash('sha256').update(String(value)).digest();
@@ -114,6 +115,7 @@ async function writeSubmissions(req, data) {
     req.db = null;
     client.release();
   } else {
+    if (pool) throw new Error('Database transaction is unavailable.');
     fs.writeFileSync(dataFile + '.tmp', JSON.stringify(data, null, 2));
     fs.renameSync(dataFile + '.tmp', dataFile);
   }

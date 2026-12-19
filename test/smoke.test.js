@@ -45,6 +45,18 @@ test('public feed and authenticated moderation', async () => {
     assert.match(home, /校草討伐區/);
     checkScripts(home);
     checkScripts(await (await fetch(base + '/categories')).text());
+    for (const route of ['/post', '/categories?q=anything', '/admin']) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 200, route);
+      checkScripts(await response.text());
+    }
+    assert.equal((await fetch(base + '/submit', {
+      method: 'POST', headers: { Origin: 'https://untrusted.example', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ opinion: 'Rejected' })
+    })).status, 403);
+    const badLogin = await post('/admin/login', { key: 'incorrect' });
+    assert.equal(badLogin.headers.get('location'), '/admin?error=1');
+    assert.match(await (await fetch(base + '/admin?error=1')).text(), /Incorrect admin key/);
     assert.equal((await fetch(base + '/server.js')).status, 404);
     assert.equal((await fetch(base + '/submissions.json')).status, 404);
     assert.equal((await post('/toggle/1')).status, 403);
@@ -59,7 +71,8 @@ test('public feed and authenticated moderation', async () => {
     assert.match(admin, /Test secret/);
     assert.match(admin, /<th>Title<\/th>/);
     const titleCell = admin.match(/<td class="opinion"[^>]*>(.*?)<\/td>/s)[1];
-    assert.equal(titleCell, 'Library hours');
+    assert.match(titleCell, /class="title-button"[^>]*>Library hours<\/button>/);
+    assert.doesNotMatch(titleCell, /Test secret/);
     checkScripts(admin);
     assert.equal((await post('/toggle/1', {}, cookie)).status, 302);
     const byTitle = await (await fetch(base + '/api/search?q=Library%20hours')).json();
@@ -89,6 +102,7 @@ test('public feed and authenticated moderation', async () => {
     checkScripts(updatedAdmin);
     assert.match(updatedAdmin, /overflow-wrap:anywhere/);
     assert.equal((await post('/edit/1', { opinion: 'Edited', category: 'Teachers' }, cookie)).status, 302);
+    assert.equal((await post('/reply/1', { reply: 'Admin response' }, cookie)).status, 302);
     assert.equal((await post('/pin/1', {}, cookie)).status, 302);
     assert.equal((await post('/delete/1', {}, cookie)).status, 302);
     assert.deepEqual(await (await fetch(base + '/api/search')).json(), []);
