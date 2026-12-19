@@ -1617,43 +1617,37 @@ app.get('/admin', (req, res) => {
       if (e.target === document.getElementById('editModal')) closeEditModal();
       if (e.target === document.getElementById('detailModal')) closeDetailModal();
     };
+        function togglePost(id) {
+          fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+        }
+        function togglePin(id) {
+          fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+        }
+        function deletePost(id) {
+          if (!confirm('Delete this secret entirely?')) return;
+          fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
+        }
+        function openEditModal(id) {
+          const row = document.getElementById('post-data-' + id);
+          const opinion = row?.dataset.opinion || '';
+          const category = row?.dataset.category || 'General';
+          document.getElementById('editId').value = id;
+          document.getElementById('editOpinion').value = decodeEntities(opinion);
+          document.getElementById('editCategory').value = category;
+          document.getElementById('editModal').style.display = 'flex';
+          document.getElementById('editForm').action = '/edit/' + id + '?key=${ADMIN_KEY}';
+        }
+        function closeEditModal() {
+          document.getElementById('editModal').style.display = 'none';
+        }
+        function decodeEntities(str) {
+          const ta = document.createElement('textarea');
+          ta.innerHTML = str;
+          return ta.value;
+        }
+        window.onclick = (e) => { if (e.target === document.getElementById('editModal')) closeEditModal(); if (e.target === document.getElementById('detailModal')) closeDetailModal(); };
   </script>
-</body></html>
-  `);
-
-  <script>
-    function togglePost(id) {
-      fetch('/toggle/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-    }
-    function togglePin(id) {
-      fetch('/pin/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-    }
-    function deletePost(id) {
-      if (!confirm('Delete this secret entirely?')) return;
-      fetch('/delete/' + id + '?key=${ADMIN_KEY}', { method: 'POST' }).then(() => location.reload());
-    }
-    function openEditModal(id) {
-      const row = document.getElementById('post-data-' + id);
-      const opinion = row?.dataset.opinion || '';
-      const category = row?.dataset.category || 'General';
-      document.getElementById('editId').value = id;
-      document.getElementById('editOpinion').value = decodeEntities(opinion);
-      document.getElementById('editCategory').value = category;
-      document.getElementById('editModal').style.display = 'flex';
-      document.getElementById('editForm').action = '/edit/' + id + '?key=${ADMIN_KEY}';
-    }
-    function closeEditModal() {
-      document.getElementById('editModal').style.display = 'none';
-    }
-    function decodeEntities(str) {
-      const ta = document.createElement('textarea');
-      ta.innerHTML = str;
-      return ta.value;
-    }
-    window.onclick = (e) => { if (e.target === document.getElementById('editModal')) closeEditModal(); };
-  </script>
-</body></html>
-  `);
+`);
 });
 
 app.listen(PORT, () => {
