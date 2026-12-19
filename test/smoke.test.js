@@ -115,6 +115,14 @@ test('public feed and authenticated moderation', async () => {
     assert.deepEqual(edited.tags, ['updated', 'school']);
     assert.equal((await post('/edit/' + id, { opinion: 'Unauthorized' })).status, 403);
     assert.equal((await post('/reply/' + id, { reply: 'Admin response' }, cookie)).status, 302);
+    const comments = (await (await fetch(base + '/api/search?q=Updated%20title')).json())[0].replies;
+    const deleteComment = '/posts/' + id + '/comments/' + comments[0].id + '/delete';
+    assert.equal((await post(deleteComment)).status, 403);
+    assert.equal((await post(deleteComment, {}, cookie)).status, 302);
+    const remaining = (await (await fetch(base + '/api/search?q=Updated%20title')).json())[0].replies;
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].opinion, 'Admin response');
+    assert.equal((await post(deleteComment, {}, cookie)).status, 404);
     assert.equal((await post('/pin/' + id, {}, cookie)).status, 302);
     assert.equal((await post('/delete/' + id, {}, cookie)).status, 302);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')), []);

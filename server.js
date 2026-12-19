@@ -1565,6 +1565,22 @@ app.post('/delete/:id', asyncRoute(async (req, res) => {
 }));
 
 // ---------- Admin Reply ----------
+app.post('/posts/:id/comments/:commentId/delete', asyncRoute(async (req, res) => {
+  if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
+  if (!/^\d+$/.test(req.params.id) || !/^\d+$/.test(req.params.commentId)) return res.status(400).send('Invalid ID');
+  const post = req.submissions.find(s => String(s.id) === req.params.id);
+  if (!post) return res.status(404).send('Opinion not found');
+  function removeComment(comments) {
+    if (!Array.isArray(comments)) return false;
+    const index = comments.findIndex(c => String(c.id) === req.params.commentId);
+    if (index !== -1) { comments.splice(index, 1); return true; }
+    return comments.some(c => removeComment(c.replies));
+  }
+  if (!removeComment(post.replies)) return res.status(404).send('Comment not found');
+  await writeSubmissions(req, req.submissions);
+  res.redirect('/admin/dashboard');
+}));
+
 app.post('/reply/:id', asyncRoute(async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Invalid admin key');
   const id = parseInt(req.params.id);
@@ -1824,16 +1840,21 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
       const statusBadge = approved ? '<span class="badge badge-approved">Approved</span>' : '<span class="badge badge-pending">Pending</span>';
       const pinBadge = pinned ? '<span class="badge badge-pinned">Pinned</span>' : '';
 
-      let repliesHtml = '';
-      if (replies.length > 0) {
-        repliesHtml = '<h4 style="font-size:13px;color:var(--text);margin-bottom:8px;">Replies:</h4>' + replies.map(r => \`
+      function renderAdminComment(r) {
+        return \`
           <div class="reply" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:6px;">
             <div class="reply-header" style="font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;">
               <span>Anonymous</span><span>\${escapeHtml(r.time)}</span>
             </div>
             <div class="reply-text" style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;">\${escapeHtml(r.opinion)}</div>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteComment(\${id}, \${Number(r.id)})">Delete comment</button>
+            <div style="margin-left:12px;">\${(r.replies || []).filter(child => !child.deleted).map(renderAdminComment).join('')}</div>
           </div>
-        \`).join('');
+        \`;
+      }
+      let repliesHtml = '';
+      if (replies.length > 0) {
+        repliesHtml = '<h4 style="font-size:13px;color:var(--text);margin-bottom:8px;">Replies:</h4>' + replies.map(renderAdminComment).join('');
       } else {
         repliesHtml = '<p style="color:var(--muted);font-size:13px;">No replies yet.</p>';
       }
@@ -1881,6 +1902,16 @@ app.get('/admin/dashboard', asyncRoute(async (req, res) => {
     function deletePost(id) {
       if (!confirm('Permanently delete this opinion and all its comments?')) return;
       moderate('delete', id);
+    }
+    async function deleteComment(postId, commentId) {
+      if (!confirm('Permanently delete this comment and its replies?')) return;
+      try {
+        const response = await fetch('/posts/' + postId + '/comments/' + commentId + '/delete', { method: 'POST' });
+        if (!response.ok || new URL(response.url).pathname !== '/admin/dashboard') throw new Error('Delete failed');
+        location.reload();
+      } catch {
+        alert('Could not delete the comment. Check your session and try again.');
+      }
     }
     function openEditModal(id) {
       const row = document.getElementById('post-data-' + id);
